@@ -34,6 +34,8 @@
 
             <div id="checkout-error" class="checkout-error" style="display:none;"></div>
 
+            <div id="resultado-pago" class="checkout-step" style="display: none;"></div>
+
             <div id="paso-1" class="checkout-step">
                 <h2>1. Resumen y Datos de Envío</h2>
 
@@ -91,21 +93,34 @@
             </div>
 
             <div id="paso-3" class="checkout-step" style="display: none;">
-                <h2>3. Pago Seguro</h2>
-                <div class="checkout-form">
-                    <div class="payment-icons" style="font-size: 28px; margin-bottom: 16px; color: var(--color-primary);">
-                        <i class="fab fa-cc-visa"></i> <i class="fab fa-cc-mastercard"></i> <i class="fab fa-cc-amex"></i>
+                <h2>3. Pago con Mercado Pago</h2>
+                <div class="checkout-form text-center">
+                    <div class="mp-box">
+                        <div class="mp-badge">
+                            <i class="fas fa-handshake"></i> Mercado Pago · Cuenta de Prueba
+                        </div>
+                        <h3 style="margin: 14px 0 8px;">Paga de forma rápida y segura</h3>
+                        <p style="color: var(--color-text-dull); font-size: 14px; max-width: 520px; margin: 0 auto 20px;">
+                            Al confirmar, registraremos tu pedido y te redirigiremos al link oficial de <strong>Mercado Pago (Modo Prueba)</strong> para completar el pago con tu cuenta compradora de prueba.
+                        </p>
+
+                        <div class="mp-total-box">
+                            <span>Total a abonar</span>
+                            <strong id="mp-total-resumen">$0,00</strong>
+                        </div>
+
+                        <div id="mp-link-generado" class="mp-link-card" style="display: none;">
+                            <p id="mp-link-mensaje" style="margin-bottom: 12px; font-size: 14px;"></p>
+                            <a id="mp-link-anchor" href="#" target="_blank" rel="noopener noreferrer" class="btn-mp btn-full">
+                                <i class="fas fa-external-link-alt"></i> Abrir Link de Pago en Mercado Pago
+                            </a>
+                        </div>
                     </div>
-                    <div class="form-group"><label>Número de Tarjeta</label><input type="text" placeholder="0000 0000 0000 0000"></div>
-                    <div class="form-row">
-                        <div class="form-group"><label>Fecha de Vencimiento</label><input type="text" placeholder="MM/AA"></div>
-                        <div class="form-group"><label>Código de Seguridad (CVV)</label><input type="text" placeholder="123"></div>
-                    </div>
-                    <div class="form-group"><label>Nombre en la Tarjeta</label><input type="text" placeholder="Como aparece en la tarjeta"></div>
-                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 20px;">
+
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 24px;">
                         <button type="button" class="btn-white-outline" onclick="irPaso2()"><i class="fas fa-arrow-left"></i> Volver</button>
-                        <button type="button" id="btn-finalizar" class="btn-yellow" style="flex:1;" onclick="finalizarCompra()">
-                            <i class="fas fa-lock"></i> Finalizar Compra
+                        <button type="button" id="btn-finalizar" class="btn-mp" style="flex:1;" onclick="finalizarCompra()">
+                            <i class="fas fa-wallet"></i> Pagar con Mercado Pago
                         </button>
                     </div>
                 </div>

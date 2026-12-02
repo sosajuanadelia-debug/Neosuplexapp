@@ -11,6 +11,9 @@ import productosIndexHandler from './api/productos/index.js';
 import productosIdHandler from './api/productos/[id].js';
 import pedidosIndexHandler from './api/pedidos/index.js';
 import pedidosIdHandler from './api/pedidos/[id].js';
+import mpPreferenciaHandler from './api/mercadopago/preferencia.js';
+import mpWebhookHandler from './api/mercadopago/webhook.js';
+import mpVerificarHandler from './api/mercadopago/verificar.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.join(__dirname, 'frontend');
@@ -68,6 +71,16 @@ async function routeApi(req, res, pathname, searchParams) {
     if (pedidoMatch) {
         req.query.id = decodeURIComponent(pedidoMatch[1]);
         return pedidosIdHandler(req, res);
+    }
+
+    if (pathname === '/api/mercadopago/preferencia') {
+        return mpPreferenciaHandler(req, res);
+    }
+    if (pathname === '/api/mercadopago/webhook') {
+        return mpWebhookHandler(req, res);
+    }
+    if (pathname === '/api/mercadopago/verificar') {
+        return mpVerificarHandler(req, res);
     }
 
     res.status(404).json({ error: 'Ruta API no encontrada.' });

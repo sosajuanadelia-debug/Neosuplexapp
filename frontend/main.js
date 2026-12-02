@@ -183,6 +183,7 @@ function actualizarContador() {
 function mostrarCarrito() {
     const contenedorCarrito = document.getElementById('lista-carrito');
     const contenedorTotal = document.getElementById('total-pagar');
+    const contenedorMpTotal = document.getElementById('mp-total-resumen');
     const btnFinalizar = document.getElementById('btn-finalizar');
 
     if (!contenedorCarrito) return;
@@ -193,7 +194,8 @@ function mostrarCarrito() {
     if (carrito.length === 0) {
         contenedorCarrito.innerHTML = "<p style='padding:20px; text-align:center; color: var(--color-text-dull);'>Tu carrito está vacío.</p>";
         if (contenedorTotal) contenedorTotal.innerText = '$0,00';
-        if (btnFinalizar) btnFinalizar.innerHTML = '<i class="fas fa-lock"></i> Finalizar Compra ($0,00)';
+        if (contenedorMpTotal) contenedorMpTotal.innerText = '$0,00';
+        if (btnFinalizar) btnFinalizar.innerHTML = '<i class="fas fa-wallet"></i> Pagar con Mercado Pago ($0,00)';
         return;
     }
 
@@ -220,7 +222,8 @@ function mostrarCarrito() {
     });
 
     if (contenedorTotal) contenedorTotal.innerText = '$' + formatearPrecio(total);
-    if (btnFinalizar) btnFinalizar.innerHTML = `<i class="fas fa-lock"></i> Finalizar Compra ($${formatearPrecio(total)})`;
+    if (contenedorMpTotal) contenedorMpTotal.innerText = '$' + formatearPrecio(total);
+    if (btnFinalizar) btnFinalizar.innerHTML = `<i class="fas fa-wallet"></i> Pagar con Mercado Pago ($${formatearPrecio(total)})`;
 }
 
 // ==========================================
@@ -659,11 +662,11 @@ async function finalizarCompra() {
         }))
     };
 
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando pedido...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando link de Mercado Pago...';
     btn.disabled = true;
 
     try {
-        const res = await fetch(`${API_BASE}/pedidos`, {
+        const res = await fetch(`${API_BASE}/mercadopago/preferencia`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -671,23 +674,92 @@ async function finalizarCompra() {
         const data = await res.json();
 
         if (!res.ok) {
-            throw new Error(data.error || 'No se pudo procesar tu pedido.');
+            throw new Error(data.error || 'No se pudo generar el link de pago de Mercado Pago.');
         }
 
-        let mensajeExito = `¡Compra realizada con éxito!\nPedido #${data.pedidoId} registrado por $${formatearPrecio(data.total)}.`;
-        if (data.puntosOtorgados > 0) {
-            mensajeExito += `\n\n¡Genial! Sumaste ${data.puntosOtorgados} puntos NeoSuplex con esta compra.`;
-        }
-
-        alert(mensajeExito);
+        // Limpiamos carrito ya que el pedido quedó registrado en Supabase
         carrito = [];
         localStorage.removeItem('miCarrito');
-        window.location.href = 'index.html';
+        actualizarContador();
+
+        // Mostramos el link de pago por si el navegador bloquea la redirección o el usuario desea abrirlo manualmente
+        const linkCard = document.getElementById('mp-link-generado');
+        const linkMsg = document.getElementById('mp-link-mensaje');
+        const linkAnchor = document.getElementById('mp-link-anchor');
+        if (linkCard && linkMsg && linkAnchor) {
+            linkMsg.innerText = `Pedido #${data.pedidoId} registrado por $${formatearPrecio(data.total)}. Redirigiendo a Mercado Pago (Cuenta de prueba)...`;
+            linkAnchor.href = data.checkoutUrl;
+            linkCard.style.display = 'block';
+        }
+
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> Link de Mercado Pago generado';
+
+        // Redirigir automáticamente al Checkout Pro / link de cuenta de prueba de Mercado Pago
+        window.location.href = data.checkoutUrl;
     } catch (err) {
         mostrarErrorCheckout(err.message);
         btn.innerHTML = textoOriginal;
         btn.disabled = false;
     }
+}
+
+async function manejarRetornoMercadoPago() {
+    const contenedorResultado = document.getElementById('resultado-pago');
+    if (!contenedorResultado) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const estadoPago = params.get('pago');
+    const pedidoId = params.get('pedido');
+    const paymentId = params.get('payment_id') || params.get('collection_id');
+
+    if (!estadoPago) return;
+
+    // Ocultar pasos del checkout
+    ['paso-1', 'paso-2', 'paso-3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+
+    if (pedidoId && paymentId) {
+        try {
+            await fetch(`${API_BASE}/mercadopago/verificar?pedido=${encodeURIComponent(pedidoId)}&payment_id=${encodeURIComponent(paymentId)}`);
+        } catch (err) {
+            console.error('No se pudo verificar el pago al regresar:', err);
+        }
+    }
+
+    let clase = 'mp-result-pending';
+    let icono = 'fa-clock';
+    let titulo = 'Pago pendiente de confirmación';
+    let detalle = 'Tu pago en Mercado Pago quedó pendiente. Te avisaremos apenas se acredite.';
+
+    if (estadoPago === 'aprobado') {
+        clase = 'mp-result-success';
+        icono = 'fa-check-circle';
+        titulo = '¡Pago aprobado con Mercado Pago!';
+        detalle = `Tu pedido ${pedidoId ? '#' + escapeHtml(pedidoId) : ''} fue confirmado correctamente.`;
+        carrito = [];
+        localStorage.removeItem('miCarrito');
+        actualizarContador();
+    } else if (estadoPago === 'fallido') {
+        clase = 'mp-result-error';
+        icono = 'fa-times-circle';
+        titulo = 'El pago no se pudo completar';
+        detalle = `El intento de pago en Mercado Pago fue rechazado o cancelado${pedidoId ? ' (Pedido #' + escapeHtml(pedidoId) + ')' : ''}. Puedes volver a intentarlo.`;
+    }
+
+    contenedorResultado.innerHTML = `
+        <div class="checkout-form text-center ${clase}">
+            <i class="fas ${icono}" style="font-size: 48px; margin-bottom: 16px;"></i>
+            <h2>${titulo}</h2>
+            <p style="color: var(--color-text-dull); margin: 12px 0 24px;">${detalle}</p>
+            <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                <a href="productos.html" class="btn-blue">Seguir comprando</a>
+                <a href="index.html" class="btn-white-outline">Ir al Inicio</a>
+            </div>
+        </div>
+    `;
+    contenedorResultado.style.display = 'block';
 }
 
 // ==========================================
@@ -696,4 +768,5 @@ async function finalizarCompra() {
 actualizarHeaderSesion();
 actualizarContador();
 mostrarCarrito();
+manejarRetornoMercadoPago();
 obtenerProductosDesdeBackend();
