@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de Producto - Neosuplex</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagenes/Logo1.0.png" alt="Neosuplex Logo">
+            </a>
+            <nav class="nav">
+                <ul class="nav-links">
+                    <li><a href="index.html">Inicio</a></li>
+                    <li><a href="productos.html" class="active">Productos</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <a href="carrito.html" class="cart-icon">
+                    <i class="fas fa-shopping-cart"></i><span class="cart-count">0</span>
+                </a>
+                <a href="login.html" class="btn-blue btn-icon">
+                    <i class="far fa-user"></i> Iniciar Sesión
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="product-detail-section">
+        <div class="container" id="detalle-producto-container">
+            <a href="productos.html" class="btn-back">
+                <i class="fas fa-arrow-left"></i> Volver al Catálogo
+            </a>
+
+            <div class="product-detail-container">
+                <div class="detail-image-box">
+                    <img id="detail-img" src="imagenes/proteina-ena.png" alt="Producto Neosuplex">
+                </div>
+
+                <div class="detail-info-box">
+                    <span id="detail-category" class="detail-category product-category">Suplemento</span>
+                    <h1 id="detail-title" class="detail-title">Cargando producto...</h1>
+
+                    <div id="detail-stock" class="modal-stock-status stock-in" style="margin: 12px 0;"></div>
+
+                    <p id="detail-description" class="detail-description" style="margin: 16px 0; color: var(--color-text-dull);"></p>
+
+                    <p id="detail-price" class="product-price" style="font-size: 30px; margin: 20px 0;">$0,00</p>
+
+                    <button type="button" id="detail-add-cart" class="btn-blue btn-full btn-icon detail-add-cart">
+                        <i class="fas fa-shopping-cart"></i> Agregar al Carrito
+                    </button>
+                </div>
+            </div>
+
+            <div class="related-products">
+                <h3 style="margin-bottom: 20px;">Productos Relacionados</h3>
+                <div class="product-grid related-grid"></div>
+            </div>
+        </div>
+    </section>
+
+    <script src="main.js"></script>
+</body>
+</html>

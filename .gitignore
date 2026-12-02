@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno (NUNCA subir secretos reales a Git; usar .env.example como plantilla)
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel/
+
+# Backend Java (referencia/legacy)
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# IDEs y Sistema Operativo
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
