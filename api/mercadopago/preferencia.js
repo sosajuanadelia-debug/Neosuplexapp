@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     try {
         const accessToken = (process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
         const fallbackTestLink = (process.env.MERCADOPAGO_TEST_LINK || '').trim();
-        const useSandbox = process.env.MERCADOPAGO_SANDBOX !== 'false';
+        const forceSandbox = process.env.MERCADOPAGO_FORCE_SANDBOX === 'true';
         const currencyId = (process.env.MERCADOPAGO_CURRENCY || 'ARS').trim();
 
         const usaApiMp = hasValidAccessToken(accessToken);
@@ -93,13 +93,13 @@ export default async function handler(req, res) {
             }
 
             const isTestToken = accessToken.startsWith('TEST-');
-            const checkoutUrl = (useSandbox || isTestToken)
+            const checkoutUrl = (isTestToken || forceSandbox)
                 ? (mpData.sandbox_init_point || mpData.init_point)
                 : (mpData.init_point || mpData.sandbox_init_point);
 
             return res.status(201).json({
                 ok: true,
-                mode: 'checkout_pro_sandbox',
+                mode: isTestToken ? 'checkout_pro_sandbox' : 'checkout_pro',
                 pedidoId: pedido.pedidoId,
                 total: pedido.total,
                 puntosOtorgados: pedido.puntosOtorgados,
