@@ -637,6 +637,78 @@
         2380,
         340
       ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "suplexfit-correo",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "c1b2c3d4-3001-4000-8000-000000000001",
+      "name": "Webhook Enviar Correo Web",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        840
+      ],
+      "webhookId": "suplexfit-correo"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst toEmail = String(body.cliente?.cliente_email || body.cliente?.email || body.cliente_email || body.email || '').trim();\nif (!toEmail) {\n  throw new Error('Falta el correo del cliente para enviar confirmación.');\n}\nreturn [{\n  json: {\n    pedidoId: body.pedidoId || body.pedido_id || '',\n    toEmail,\n    emailSubject: String(body.emailSubject || `NeoSuplex - Resumen de tu Pedido #${body.pedidoId || ''}`),\n    emailHtml: String(body.emailHtml || '<p>Gracias por tu compra en NeoSuplex.</p>')\n  }\n}];"
+      },
+      "id": "c1b2c3d4-3002-4000-8000-000000000002",
+      "name": "Preparar Correo Web",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        840
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.toEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {}
+      },
+      "id": "c1b2c3d4-3003-4000-8000-000000000003",
+      "name": "Enviar Gmail Pedido Web",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -380,
+        840
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"pedidoId\": {{ JSON.stringify($('Preparar Correo Web').item.json.pedidoId) }},\n  \"correo_enviado\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c1b2c3d4-3004-4000-8000-000000000004",
+      "name": "Responder Correo Enviado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -120,
+        840
+      ]
     }
   ],
   "connections": {
@@ -920,6 +992,39 @@
         [
           {
             "node": "Responder Pedido Confirmado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Enviar Correo Web": {
+      "main": [
+        [
+          {
+            "node": "Preparar Correo Web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Correo Web": {
+      "main": [
+        [
+          {
+            "node": "Enviar Gmail Pedido Web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Gmail Pedido Web": {
+      "main": [
+        [
+          {
+            "node": "Responder Correo Enviado",
             "type": "main",
             "index": 0
           }
