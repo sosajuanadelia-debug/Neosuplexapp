@@ -121,28 +121,23 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4o-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-4o-mini"
-        },
+        "modelName": "models/gemini-2.5-flash",
         "options": {
           "temperature": 0.3
         }
       },
       "id": "a1b2c3d4-1007-4000-8000-000000000007",
-      "name": "OpenAI Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.2,
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
       "position": [
         -260,
         60
       ],
       "credentials": {
-        "openAiApi": {
-          "id": "CONFIGURE_OPENAI_CREDENTIAL",
-          "name": "OpenAI API"
+        "googlePalmApi": {
+          "id": "CONFIGURE_GEMINI_CREDENTIAL",
+          "name": "Google Gemini API"
         }
       }
     },
@@ -167,25 +162,24 @@
         "method": "GET",
         "url": "={{ $env.SUPABASE_URL }}/rest/v1/productos?select=id,nombre,descripcion,precio,categoria,stock,destacado&order=destacado.desc,id.asc",
         "sendHeaders": true,
-        "parametersHeaders": {
-          "values": [
+        "headerParameters": {
+          "parameters": [
             {
               "name": "apikey",
-              "valueProvider": "fieldValue",
               "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
             },
             {
               "name": "Authorization",
-              "valueProvider": "fieldValue",
               "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
             }
           ]
-        }
+        },
+        "options": {}
       },
       "id": "a1b2c3d4-1009-4000-8000-000000000009",
       "name": "consultar_productos",
-      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
       "position": [
         100,
         60
@@ -195,36 +189,26 @@
       "parameters": {
         "toolDescription": "Consulta el estado y los ítems de un pedido existente en Supabase usando su número/ID de pedido (entero positivo).",
         "method": "GET",
-        "url": "={{ $env.SUPABASE_URL }}/rest/v1/pedidos?select=id,cliente_nombre,cliente_apellido,cliente_email,total,estado,puntos_otorgados,created_at,pedido_items(nombre_producto,cantidad,precio_unitario)&id=eq.{pedido_id}",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/pedidos?select=id,cliente_nombre,cliente_apellido,cliente_email,total,estado,puntos_otorgados,created_at,pedido_items(nombre_producto,cantidad,precio_unitario)&id=eq.{{ $fromAI('pedido_id', 'ID numérico del pedido a consultar', 'number') }}",
         "sendHeaders": true,
-        "parametersHeaders": {
-          "values": [
+        "headerParameters": {
+          "parameters": [
             {
               "name": "apikey",
-              "valueProvider": "fieldValue",
               "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
             },
             {
               "name": "Authorization",
-              "valueProvider": "fieldValue",
               "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
             }
           ]
         },
-        "placeholderDefinitions": {
-          "values": [
-            {
-              "name": "pedido_id",
-              "description": "ID numérico del pedido a consultar",
-              "type": "number"
-            }
-          ]
-        }
+        "options": {}
       },
       "id": "a1b2c3d4-1010-4000-8000-000000000010",
       "name": "consultar_pedido",
-      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
       "position": [
         280,
         60
@@ -232,51 +216,18 @@
     },
     {
       "parameters": {
-        "toolDescription": "Registra un pedido confirmado en Supabase, valida stock/precios, descuenta stock y envía el correo de confirmación. Solo llamar cuando el cliente haya confirmado todos los datos: cliente_nombre, cliente_apellido, cliente_email, direccion, codigo_postal e items (array JSON con producto_id y cantidad).",
+        "toolDescription": "Registra un pedido confirmado en Supabase, valida stock/precios, descuenta stock y envía el correo de confirmación. Solo llamar cuando el cliente haya confirmado nombre, apellido, correo electrónico, dirección, código postal e items.",
         "method": "POST",
         "url": "={{ $env.N8N_WEBHOOK_BASE_URL }}/webhook/suplexfit-pedido",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"cliente_nombre\": \"{cliente_nombre}\",\n  \"cliente_apellido\": \"{cliente_apellido}\",\n  \"cliente_email\": \"{cliente_email}\",\n  \"direccion\": \"{direccion}\",\n  \"codigo_postal\": \"{codigo_postal}\",\n  \"tipo_cliente\": \"cliente\",\n  \"items\": {items_json}\n}",
-        "placeholderDefinitions": {
-          "values": [
-            {
-              "name": "cliente_nombre",
-              "description": "Nombre del cliente",
-              "type": "string"
-            },
-            {
-              "name": "cliente_apellido",
-              "description": "Apellido del cliente",
-              "type": "string"
-            },
-            {
-              "name": "cliente_email",
-              "description": "Correo electrónico válido del cliente",
-              "type": "string"
-            },
-            {
-              "name": "direccion",
-              "description": "Dirección completa de envío",
-              "type": "string"
-            },
-            {
-              "name": "codigo_postal",
-              "description": "Código postal de envío",
-              "type": "string"
-            },
-            {
-              "name": "items_json",
-              "description": "Arreglo JSON de productos con producto_id y cantidad, ejemplo: [{\"producto_id\":1,\"cantidad\":2}]",
-              "type": "json"
-            }
-          ]
-        }
+        "jsonBody": "={{ JSON.stringify({ cliente_nombre: $fromAI('cliente_nombre', 'Nombre del cliente', 'string'), cliente_apellido: $fromAI('cliente_apellido', 'Apellido del cliente', 'string'), cliente_email: $fromAI('cliente_email', 'Correo electrónico válido del cliente', 'string'), direccion: $fromAI('direccion', 'Dirección completa de envío', 'string'), codigo_postal: $fromAI('codigo_postal', 'Código postal', 'string'), tipo_cliente: 'cliente', items: JSON.parse($fromAI('items_json', 'JSON array de objetos con producto_id y cantidad, ejemplo: [{\"producto_id\":1,\"cantidad\":2}]', 'string')) }) }}",
+        "options": {}
       },
       "id": "a1b2c3d4-1011-4000-8000-000000000011",
       "name": "crear_pedido_chat",
-      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
       "position": [
         460,
         60
@@ -765,7 +716,7 @@
         []
       ]
     },
-    "OpenAI Chat Model": {
+    "Google Gemini Chat Model": {
       "ai_languageModel": [
         [
           {
