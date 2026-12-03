@@ -79,9 +79,14 @@ export default async function handler(req, res) {
             });
         }
 
-        const reply = String(
+        let reply = String(
             data.reply || data.output || data.text || data.response || data.message || ''
         ).trim();
+
+        // Respaldo automático si en n8n quedó el System Message en modo Fixed con {{ $json.siteUrl }} literal
+        reply = reply
+            .replace(/\{\{\s*\$json\.siteUrl\s*\}\}/g, siteUrl)
+            .replace(/https?:\/\/midominio\.com/gi, siteUrl);
 
         if (!reply) {
             return res.status(502).json({

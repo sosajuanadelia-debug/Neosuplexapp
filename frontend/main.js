@@ -289,20 +289,22 @@ function dibujarTarjetas(arrayProductos, contenedor) {
     arrayProductos.forEach(producto => {
         const precioFormateado = formatearPrecio(producto.precio);
         const sinStock = Number(producto.stock) <= 0;
+        const urlDetalle = `/producto?id=${producto.id}`;
 
         contenedor.innerHTML += `
             <div class="product-card">
-                <div class="product-img-container">
-                    ${sinStock ? '<span class="badge-out-of-stock">Sin Stock</span>' : ''}
-                    <img src="${escapeHtml(producto.imagenUrl)}" alt="${escapeHtml(producto.nombre)}" class="product-img product-image"
-                         onerror="this.src='${FALLBACK_IMAGE}'"
-                         style="cursor:pointer;"
-                         onclick="abrirModalPorId(${producto.id})">
-                </div>
+                <a href="${urlDetalle}" class="product-link">
+                    <div class="product-img-container">
+                        ${sinStock ? '<span class="badge-out-of-stock">Sin Stock</span>' : ''}
+                        <img src="${escapeHtml(producto.imagenUrl)}" alt="${escapeHtml(producto.nombre)}" class="product-img product-image"
+                             onerror="this.src='${FALLBACK_IMAGE}'">
+                    </div>
+                </a>
                 <div class="product-info">
-                    <span class="product-category">${escapeHtml(producto.categoria)}</span>
-                    <h3 class="product-name" style="cursor:pointer;"
-                        onclick="abrirModalPorId(${producto.id})">${escapeHtml(producto.nombre)}</h3>
+                    <span class="product-category">${escapeHtml(producto.categoria)} · ID #${producto.id}</span>
+                    <a href="${urlDetalle}" class="product-link">
+                        <h3 class="product-name">${escapeHtml(producto.nombre)}</h3>
+                    </a>
                     <div class="product-footer">
                         <span class="product-price">$${precioFormateado}</span>
                         <button type="button" class="btn-add-cart" ${sinStock ? 'disabled' : ''}
@@ -318,17 +320,40 @@ function dibujarTarjetas(arrayProductos, contenedor) {
 }
 
 // ==========================================
-// PÁGINA DE DETALLE DINÁMICA
+// PÁGINA DE DETALLE DINÁMICA (/producto?id=...)
 // ==========================================
 async function renderizarPaginaDetalle() {
     const params = new URLSearchParams(window.location.search);
     const idParam = Number.parseInt(params.get('id'), 10);
-    const producto = listaCompletaProductos.find(p => p.id === idParam) || listaCompletaProductos[0];
-    if (!producto) return;
+
+    let producto = null;
+    if (Number.isInteger(idParam) && idParam > 0) {
+        producto = listaCompletaProductos.find(p => Number(p.id) === idParam) || null;
+        if (!producto) {
+            try {
+                const res = await fetch(`${API_BASE}/productos/${idParam}`);
+                if (res.ok) producto = await res.json();
+            } catch {}
+        }
+    } else {
+        producto = listaCompletaProductos[0] || null;
+    }
+
+    const titleEl = document.getElementById('detail-title');
+    if (!producto) {
+        if (titleEl) titleEl.innerText = 'Producto no encontrado';
+        const descEl = document.getElementById('detail-description');
+        if (descEl) descEl.innerText = 'El ID de producto solicitado no existe en el catálogo.';
+        const btnAdd = document.getElementById('detail-add-cart');
+        if (btnAdd) btnAdd.style.display = 'none';
+        return;
+    }
+
+    document.title = `${producto.nombre} - Neosuplex`;
 
     const imgEl = document.getElementById('detail-img');
     const catEl = document.getElementById('detail-category');
-    const titleEl = document.getElementById('detail-title');
+    const idEl = document.getElementById('detail-id');
     const descEl = document.getElementById('detail-description');
     const priceEl = document.getElementById('detail-price');
     const stockEl = document.getElementById('detail-stock');
@@ -340,6 +365,7 @@ async function renderizarPaginaDetalle() {
         imgEl.onerror = () => { imgEl.src = FALLBACK_IMAGE; };
     }
     if (catEl) catEl.innerText = producto.categoria;
+    if (idEl) idEl.innerText = `ID #${producto.id}`;
     if (titleEl) titleEl.innerText = producto.nombre;
     if (descEl) descEl.innerText = producto.descripcion || 'Suplemento deportivo de alta calidad.';
     if (priceEl) priceEl.innerText = '$' + formatearPrecio(producto.precio);
@@ -362,11 +388,11 @@ async function renderizarPaginaDetalle() {
     const relatedGrid = document.querySelector('.related-grid');
     if (relatedGrid) {
         const relacionados = listaCompletaProductos
-            .filter(p => p.id !== producto.id && p.categoria.toLowerCase() === producto.categoria.toLowerCase())
+            .filter(p => Number(p.id) !== Number(producto.id) && p.categoria.toLowerCase() === producto.categoria.toLowerCase())
             .slice(0, 4);
         const listaMostrar = relacionados.length > 0
             ? relacionados
-            : listaCompletaProductos.filter(p => p.id !== producto.id).slice(0, 4);
+            : listaCompletaProductos.filter(p => Number(p.id) !== Number(producto.id)).slice(0, 4);
         dibujarTarjetas(listaMostrar, relatedGrid);
     }
 }
