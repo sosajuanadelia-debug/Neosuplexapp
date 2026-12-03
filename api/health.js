@@ -14,6 +14,11 @@ export default async function handler(req, res) {
         (mpLink && /^https?:\/\//i.test(mpLink) && !mpLink.includes('TU-PREF-ID'))
     );
 
+    const n8nUrl = (process.env.N8N_CHAT_WEBHOOK_URL || process.env.N8N_WEBHOOK_BASE_URL || '').trim();
+    const n8nConfigured = Boolean(
+        n8nUrl && /^https?:\/\//i.test(n8nUrl) && !n8nUrl.includes('tu-instancia-n8n') && !n8nUrl.includes('tu-n8n')
+    );
+
     try {
         const supabase = getSupabaseClient();
         const { count, error } = await supabase
@@ -25,6 +30,7 @@ export default async function handler(req, res) {
                 ok: false,
                 database: 'error',
                 mercadopago: mpConfigured ? 'configured' : 'not_configured',
+                n8nChat: n8nConfigured ? 'configured' : 'not_configured',
                 message: error.message
             });
         }
@@ -33,6 +39,7 @@ export default async function handler(req, res) {
             ok: true,
             database: 'connected',
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
+            n8nChat: n8nConfigured ? 'configured' : 'not_configured',
             productosCount: count ?? 0,
             timestamp: new Date().toISOString()
         });
@@ -41,6 +48,7 @@ export default async function handler(req, res) {
             ok: false,
             database: 'not_configured',
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
+            n8nChat: n8nConfigured ? 'configured' : 'not_configured',
             message: err.message
         });
     }

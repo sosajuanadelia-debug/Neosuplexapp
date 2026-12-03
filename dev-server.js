@@ -14,6 +14,7 @@ import pedidosIdHandler from './api/pedidos/[id].js';
 import mpPreferenciaHandler from './api/mercadopago/preferencia.js';
 import mpWebhookHandler from './api/mercadopago/webhook.js';
 import mpVerificarHandler from './api/mercadopago/verificar.js';
+import chatHandler from './api/chat.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.join(__dirname, 'frontend');
@@ -81,6 +82,9 @@ async function routeApi(req, res, pathname, searchParams) {
     }
     if (pathname === '/api/mercadopago/verificar') {
         return mpVerificarHandler(req, res);
+    }
+    if (pathname === '/api/chat') {
+        return chatHandler(req, res);
     }
 
     res.status(404).json({ error: 'Ruta API no encontrada.' });
