@@ -600,26 +600,24 @@
     },
     {
       "parameters": {
-        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'ventas@suplexfit.com' }}",
-        "toEmail": "={{ $json.cliente.cliente_email }}",
-        "bccEmail": "={{ $env.VENTAS_EMAIL || '' }}",
+        "sendTo": "={{ $json.cliente.cliente_email }}",
         "subject": "={{ $json.emailSubject }}",
-        "emailFormat": "html",
-        "html": "={{ $json.emailHtml }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
         "options": {}
       },
       "id": "b1b2c3d4-2015-4000-8000-000000000015",
-      "name": "Enviar Correo de Confirmación",
-      "type": "n8n-nodes-base.emailSend",
+      "name": "Enviar Correo por Gmail",
+      "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         2120,
         340
       ],
       "credentials": {
-        "smtp": {
-          "id": "CONFIGURE_SMTP_CREDENTIAL",
-          "name": "SMTP SuplexFit"
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "Gmail OAuth2"
         }
       }
     },
@@ -910,14 +908,14 @@
       "main": [
         [
           {
-            "node": "Enviar Correo de Confirmación",
+            "node": "Enviar Correo por Gmail",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enviar Correo de Confirmación": {
+    "Enviar Correo por Gmail": {
       "main": [
         [
           {
