@@ -92,6 +92,9 @@ async function routeApi(req, res, pathname, searchParams) {
 
 async function serveStatic(req, res, pathname) {
     let relativePath = pathname === '/' ? '/index.html' : pathname;
+    if (relativePath === '/producto' || relativePath === '/producto/') {
+        relativePath = '/producto-detalle.html';
+    }
     const normalized = path.normalize(decodeURIComponent(relativePath)).replace(/^(\.\.[/\\])+/, '');
     const filePath = path.join(FRONTEND_DIR, normalized);
 

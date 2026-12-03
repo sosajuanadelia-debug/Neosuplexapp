@@ -14,6 +14,15 @@ function resolveN8nChatUrl() {
     return null;
 }
 
+function resolveSiteUrl(req) {
+    if (process.env.SITE_URL) {
+        return process.env.SITE_URL.trim().replace(/\/$/, '');
+    }
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000';
+    return `${proto}://${host}`.replace(/\/$/, '');
+}
+
 export default async function handler(req, res) {
     if (applyCors(req, res, 'POST,OPTIONS')) return;
     if (req.method !== 'POST') {
@@ -24,6 +33,7 @@ export default async function handler(req, res) {
         const body = await readJsonBody(req);
         const message = String(body.message || body.chatInput || '').trim();
         const sessionId = String(body.sessionId || 'sesion-web-default').trim();
+        const siteUrl = resolveSiteUrl(req);
 
         if (!message) {
             return res.status(400).json({ error: 'El mensaje no puede estar vacío.' });
@@ -47,7 +57,8 @@ export default async function handler(req, res) {
             body: JSON.stringify({
                 message,
                 chatInput: message,
-                sessionId
+                sessionId,
+                siteUrl
             }),
             signal: AbortSignal.timeout(25000)
         });

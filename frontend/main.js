@@ -565,6 +565,15 @@ function getChatSessionId() {
     return sessionId;
 }
 
+function formatearMensajeChat(texto) {
+    const seguro = escapeHtml(texto);
+    const conLinks = seguro.replace(
+        /(https?:\/\/[^\s<>"')]+)/gi,
+        (url) => `<a href="${url}" style="color:#34d399;text-decoration:underline;word-break:break-all;font-weight:600;">${url}</a>`
+    );
+    return conLinks.replace(/\n/g, '<br>');
+}
+
 function respuestaLocalFallback(message) {
     if (message.includes('envio') || message.includes('envío') || message.includes('costo')) {
         return 'Hacemos envíos a todo el país. ¡En Mendoza entregamos en 24hs! Si tu compra supera los $50.000, el envío es GRATIS.';
@@ -637,12 +646,12 @@ async function sendMessage() {
 
         typingEl.style.fontStyle = 'normal';
         typingEl.style.color = '#eee';
-        typingEl.innerHTML = escapeHtml(replyText).replace(/\n/g, '<br>');
+        typingEl.innerHTML = formatearMensajeChat(replyText);
     } catch (err) {
         console.warn('[NeoBot] Error de red, usando respaldo local:', err);
         typingEl.style.fontStyle = 'normal';
         typingEl.style.color = '#eee';
-        typingEl.innerText = respuestaLocalFallback(message);
+        typingEl.innerHTML = formatearMensajeChat(respuestaLocalFallback(message));
     } finally {
         chatEnviando = false;
         input.disabled = false;

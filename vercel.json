@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "frontend",
   "cleanUrls": false,
+  "rewrites": [
+    {
+      "source": "/producto",
+      "destination": "/producto-detalle.html"
+    }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",
