@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../lib/supabase.js';
+import { isEmailConfigured } from '../lib/email.js';
 import { applyCors } from '../lib/http.js';
 
 export default async function handler(req, res) {
@@ -19,6 +20,8 @@ export default async function handler(req, res) {
         n8nUrl && /^https?:\/\//i.test(n8nUrl) && !n8nUrl.includes('tu-instancia-n8n') && !n8nUrl.includes('tu-n8n')
     );
 
+    const emailConfigured = isEmailConfigured();
+
     try {
         const supabase = getSupabaseClient();
         const { count, error } = await supabase
@@ -31,6 +34,7 @@ export default async function handler(req, res) {
                 database: 'error',
                 mercadopago: mpConfigured ? 'configured' : 'not_configured',
                 n8nChat: n8nConfigured ? 'configured' : 'not_configured',
+                email: emailConfigured ? 'configured' : 'not_configured',
                 message: error.message
             });
         }
@@ -40,6 +44,7 @@ export default async function handler(req, res) {
             database: 'connected',
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
             n8nChat: n8nConfigured ? 'configured' : 'not_configured',
+            email: emailConfigured ? 'configured' : 'not_configured',
             productosCount: count ?? 0,
             timestamp: new Date().toISOString()
         });
@@ -49,6 +54,7 @@ export default async function handler(req, res) {
             database: 'not_configured',
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
             n8nChat: n8nConfigured ? 'configured' : 'not_configured',
+            email: emailConfigured ? 'configured' : 'not_configured',
             message: err.message
         });
     }

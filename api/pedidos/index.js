@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../lib/supabase.js';
 import { crearPedidoEnSupabase } from '../../lib/pedidos.js';
+import { enviarCorreoPedido } from '../../lib/email.js';
 import { requireAdmin } from '../../lib/auth.js';
 import { applyCors, readJsonBody, handleError } from '../../lib/http.js';
 
@@ -26,12 +27,17 @@ export default async function handler(req, res) {
         if (req.method === 'POST') {
             const body = await readJsonBody(req);
             const resultado = await crearPedidoEnSupabase(body, 'confirmado');
+            const correo = await enviarCorreoPedido({
+                ...resultado,
+                tipoCorreo: 'pago_aprobado'
+            });
 
             return res.status(201).json({
                 ok: true,
                 pedidoId: resultado.pedidoId,
                 total: resultado.total,
-                puntosOtorgados: resultado.puntosOtorgados
+                puntosOtorgados: resultado.puntosOtorgados,
+                correoEnviado: correo.sent
             });
         }
 

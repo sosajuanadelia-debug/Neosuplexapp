@@ -1,4 +1,5 @@
 import { crearPedidoEnSupabase } from '../../lib/pedidos.js';
+import { enviarCorreoPedido } from '../../lib/email.js';
 import { applyCors, readJsonBody, handleError } from '../../lib/http.js';
 
 function getSiteOrigin(req) {
@@ -97,6 +98,11 @@ export default async function handler(req, res) {
                 ? (mpData.sandbox_init_point || mpData.init_point)
                 : (mpData.init_point || mpData.sandbox_init_point);
 
+            const correo = await enviarCorreoPedido({
+                ...pedido,
+                tipoCorreo: 'pedido_registrado'
+            });
+
             return res.status(201).json({
                 ok: true,
                 mode: isTestToken ? 'checkout_pro_sandbox' : 'checkout_pro',
@@ -104,18 +110,25 @@ export default async function handler(req, res) {
                 total: pedido.total,
                 puntosOtorgados: pedido.puntosOtorgados,
                 preferenceId: mpData.id,
-                checkoutUrl
+                checkoutUrl,
+                correoEnviado: correo.sent
             });
         }
 
         // Opción B: Link directo de cuenta de prueba configurado en MERCADOPAGO_TEST_LINK
+        const correo = await enviarCorreoPedido({
+            ...pedido,
+            tipoCorreo: 'pedido_registrado'
+        });
+
         return res.status(201).json({
             ok: true,
             mode: 'test_link',
             pedidoId: pedido.pedidoId,
             total: pedido.total,
             puntosOtorgados: pedido.puntosOtorgados,
-            checkoutUrl: fallbackTestLink
+            checkoutUrl: fallbackTestLink,
+            correoEnviado: correo.sent
         });
     } catch (error) {
         return handleError(res, error);
