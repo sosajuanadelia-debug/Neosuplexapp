@@ -1,0 +1,39 @@
+/* =========================================
+   INICIO DE SESIÓN (login.html)
+   ========================================= */
+.login-section {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    padding: 40px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.login-box h2 { margin-bottom: 30px; color: var(--color-text-light); }
+.login-box .form-group { text-align: left; }
+.login-box label { display: block; margin-bottom: 8px; color: var(--color-text-dull); font-size: 13px; }
+.login-box input {
+    width: 100%; padding: 12px;
+    background: var(--color-bg-input); border: 1px solid var(--color-border);
+    color: white; border-radius: 6px; margin-bottom: 16px; font-family: var(--font-main);
+}
+.login-box input:focus { border-color: var(--color-primary); outline: none; }
+
+.login-error {
+    display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444;
+    color: #fca5a5; padding: 10px 12px; border-radius: 6px; font-size: 13px;
+    margin-bottom: 16px; text-align: left;
+}
+
+.login-link { color: var(--color-primary); font-size: 14px; display: block; margin-top: 20px; }

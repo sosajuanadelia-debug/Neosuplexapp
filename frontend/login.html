@@ -6,33 +6,8 @@
     <title>Iniciar Sesión - Neosuplex</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <style>
-        .login-section {
-            min-height: 80vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .login-box {
-            background-color: var(--color-bg-card);
-            border: 1px solid var(--color-border);
-            padding: 40px;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 400px;
-            text-align: center;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
-        }
-        .login-box h2 { margin-bottom: 30px; color: var(--color-text-light); }
-        .login-box .form-group { text-align: left; }
-        .login-box label { display: block; margin-bottom: 8px; color: var(--color-text-dull); font-size: 13px; }
-        .login-box input { width: 100%; padding: 12px; background: var(--color-bg-input); border: 1px solid var(--color-border); color: white; border-radius: 6px; margin-bottom: 16px; font-family: 'Poppins', sans-serif;}
-        .login-box input:focus { border-color: var(--color-primary); outline: none; }
-        .login-error { display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; text-align: left; }
-        .login-link { color: var(--color-primary); font-size: 14px; display: block; margin-top: 20px; }
-    </style>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
 
@@ -74,50 +49,9 @@
         </div>
     </section>
 
-    <script>
-        document.getElementById('login-form').addEventListener('submit', async function (event) {
-            event.preventDefault();
-            const email = document.getElementById('email-login').value.trim();
-            const password = document.getElementById('pass-login').value;
-            const errorBox = document.getElementById('login-error');
-            const btn = document.getElementById('btn-login');
-
-            errorBox.style.display = 'none';
-            btn.disabled = true;
-            btn.innerText = 'Verificando...';
-
-            try {
-                const res = await fetch('/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
-                });
-                const data = await res.json();
-
-                if (!res.ok) {
-                    throw new Error(data.error || 'No se pudo iniciar sesión.');
-                }
-
-                localStorage.setItem('neosuplex_token', data.token);
-                localStorage.setItem('neosuplex_role', data.role);
-                localStorage.setItem('neosuplex_email', data.email);
-
-                if (data.role === 'proveedor') {
-                    localStorage.setItem('esProveedor', 'true');
-                    window.location.href = 'proveedor.html';
-                } else {
-                    localStorage.removeItem('esProveedor');
-                    window.location.href = 'index.html';
-                }
-            } catch (err) {
-                errorBox.innerText = err.message;
-                errorBox.style.display = 'block';
-                btn.disabled = false;
-                btn.innerText = 'Iniciar Sesión';
-            }
-        });
-    </script>
-
-    <script src="main.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>

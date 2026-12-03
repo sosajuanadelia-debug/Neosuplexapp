@@ -6,7 +6,8 @@
     <title>Carrito de Compras - Neosuplex</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/carrito.css">
 </head>
 <body>
 
@@ -22,7 +23,7 @@
                 </ul>
             </nav>
             <div class="header-actions">
-                <a href="carrito.html" class="cart-icon" style="color: var(--color-primary);">
+                <a href="carrito.html" class="cart-icon active">
                     <i class="fas fa-shopping-cart"></i><span class="cart-count">0</span>
                 </a>
             </div>
@@ -41,9 +42,9 @@
 
                 <div class="cart-summary">
                     <div id="lista-carrito"></div>
-                    <div class="cart-total" style="margin-top: 20px; border-top: 1px solid var(--color-border); padding-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="cart-total">
                         <h3>Total a Pagar:</h3>
-                        <h3 class="text-green" id="total-pagar" style="color: var(--color-primary);">$0,00</h3>
+                        <h3 class="text-green" id="total-pagar">$0,00</h3>
                     </div>
                 </div>
 
@@ -67,13 +68,13 @@
                 <div class="checkout-form text-center">
                     <p>¿Cómo deseas continuar con tu compra?</p>
 
-                    <div class="role-selector" style="display: flex; justify-content: center; gap: 20px;">
+                    <div class="role-selector">
                         <label class="role-card">
                             <input type="radio" name="rol" value="cliente" checked>
                             <i class="fas fa-user"></i>
                             <h4>Cliente</h4>
                             <p>Tengo cuenta</p>
-                            <span style="display: block; margin-top: 8px; font-size: 0.85em; color: #10b981; font-weight: bold;">
+                            <span class="role-bonus">
                                 <i class="fas fa-star"></i> ¡Sumás puntos!
                             </span>
                         </label>
@@ -85,7 +86,7 @@
                         </label>
                     </div>
 
-                    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                    <div class="checkout-actions">
                         <button type="button" class="btn-white-outline mt-3" onclick="irPaso1()"><i class="fas fa-arrow-left"></i> Volver</button>
                         <button type="button" class="btn-blue mt-3" onclick="irPaso3()">Confirmar y Continuar <i class="fas fa-arrow-right"></i></button>
                     </div>
@@ -99,8 +100,8 @@
                         <div class="mp-badge">
                             <i class="fas fa-handshake"></i> Mercado Pago · Cuenta de Prueba
                         </div>
-                        <h3 style="margin: 14px 0 8px;">Paga de forma rápida y segura</h3>
-                        <p style="color: var(--color-text-dull); font-size: 14px; max-width: 520px; margin: 0 auto 20px;">
+                        <h3>Paga de forma rápida y segura</h3>
+                        <p class="mp-description">
                             Al confirmar, registraremos tu pedido y te redirigiremos al link oficial de <strong>Mercado Pago (Modo Prueba)</strong> para completar el pago con tu cuenta compradora de prueba.
                         </p>
 
@@ -110,16 +111,16 @@
                         </div>
 
                         <div id="mp-link-generado" class="mp-link-card" style="display: none;">
-                            <p id="mp-link-mensaje" style="margin-bottom: 12px; font-size: 14px;"></p>
+                            <p id="mp-link-mensaje" class="mp-link-msg"></p>
                             <a id="mp-link-anchor" href="#" target="_blank" rel="noopener noreferrer" class="btn-mp btn-full">
                                 <i class="fas fa-external-link-alt"></i> Abrir Link de Pago en Mercado Pago
                             </a>
                         </div>
                     </div>
 
-                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 24px;">
+                    <div class="checkout-actions-pay">
                         <button type="button" class="btn-white-outline" onclick="irPaso2()"><i class="fas fa-arrow-left"></i> Volver</button>
-                        <button type="button" id="btn-finalizar" class="btn-mp" style="flex:1;" onclick="finalizarCompra()">
+                        <button type="button" id="btn-finalizar" class="btn-mp" onclick="finalizarCompra()">
                             <i class="fas fa-wallet"></i> Pagar con Mercado Pago
                         </button>
                     </div>
@@ -129,6 +130,9 @@
         </div>
     </section>
 
-    <script src="main.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>

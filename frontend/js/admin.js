@@ -1,8 +1,8 @@
-// admin.js - Panel de proveedor conectado a Vercel API + Supabase
-const API_BASE = '/api';
+// ==========================================
+// PANEL DE PROVEEDOR (proveedor.html)
+// ==========================================
 const API_PRODUCTOS = `${API_BASE}/productos`;
 const API_PEDIDOS = `${API_BASE}/pedidos`;
-const FALLBACK_IMAGE = 'imagenes/Logo1.0.png';
 
 let listaProductos = [];
 let listaPedidos = [];
@@ -13,15 +13,6 @@ function getAuthHeaders(extra = {}) {
         Authorization: `Bearer ${token}`,
         ...extra
     };
-}
-
-function escapeHtml(texto) {
-    return String(texto ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
 }
 
 function cerrarSesionProveedor() {
@@ -89,7 +80,7 @@ async function cargarProductosEnTabla() {
         tbody.innerHTML = '';
 
         if (productos.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">No hay productos cargados todavía.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="admin-table-msg">No hay productos cargados todavía.</td></tr>';
             return;
         }
 
@@ -98,8 +89,7 @@ async function cargarProductosEnTabla() {
             const fila = document.createElement('tr');
             fila.innerHTML = `
                 <td>
-                    <img src="${escapeHtml(p.imagenUrl)}" width="50" height="50"
-                         style="object-fit:contain; border-radius:5px; border: 1px solid #444; background:#000;"
+                    <img src="${escapeHtml(p.imagenUrl)}" class="admin-thumb"
                          onerror="this.src='${FALLBACK_IMAGE}'">
                 </td>
                 <td style="font-weight: bold;">
@@ -108,7 +98,7 @@ async function cargarProductosEnTabla() {
                     <br>
                     <span style="font-size:12px; color:#888; font-weight:normal;">${escapeHtml(p.categoria)}</span>
                 </td>
-                <td>$${Number(p.precio).toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                <td>$${formatearPrecio(p.precio)}</td>
                 <td style="color:${stockActual > 0 ? '#00d26a' : '#ff4444'};">${stockActual} uds.</td>
                 <td>
                     <button type="button" class="btn-edit" onclick="prepararEdicion(${p.id})"><i class="fas fa-edit"></i> Editar</button>
@@ -119,7 +109,7 @@ async function cargarProductosEnTabla() {
         });
     } catch (error) {
         console.error('Error al cargar la tabla:', error);
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ff4444;">${escapeHtml(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="admin-table-error">${escapeHtml(error.message)}</td></tr>`;
     }
 }
 
@@ -240,7 +230,7 @@ async function cargarPedidosEnTabla() {
         tbody.innerHTML = '';
 
         if (pedidos.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Todavía no hay pedidos registrados.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="admin-table-msg">Todavía no hay pedidos registrados.</td></tr>';
             return;
         }
 
@@ -259,7 +249,7 @@ async function cargarPedidosEnTabla() {
                     <span style="font-size:11px; color:#666;">${escapeHtml(pedido.direccion)} (CP ${escapeHtml(pedido.codigo_postal)})</span>
                 </td>
                 <td style="font-size:13px;">${itemsTexto || '-'}</td>
-                <td style="color:#00d26a; font-weight:bold;">$${Number(pedido.total).toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                <td style="color:#00d26a; font-weight:bold;">$${formatearPrecio(pedido.total)}</td>
                 <td><span style="font-size:12px; text-transform:capitalize;">${escapeHtml(pedido.tipo_cliente)}</span></td>
                 <td>
                     <select class="select-estado" onchange="cambiarEstadoPedido(${pedido.id}, this.value)">
@@ -274,7 +264,7 @@ async function cargarPedidosEnTabla() {
         });
     } catch (error) {
         console.error('Error al cargar pedidos:', error);
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#ff4444;">${escapeHtml(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="admin-table-error">${escapeHtml(error.message)}</td></tr>`;
     }
 }
 

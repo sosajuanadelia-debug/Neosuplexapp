@@ -1,0 +1,85 @@
+/* =========================================
+   PANEL DE PROVEEDOR (proveedor.html)
+   ========================================= */
+.admin-body { background-color: #000; }
+
+.admin-container {
+    max-width: 1100px; margin: 40px auto; padding: 20px;
+    color: white; font-family: var(--font-main);
+}
+
+.admin-header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 15px; margin-bottom: 24px;
+}
+.admin-email-badge { color: #888; }
+.admin-header-actions { display: flex; align-items: center; gap: 14px; }
+.admin-back-link { color: #00d26a; text-decoration: none; }
+
+.admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+.admin-tab {
+    background: #141414; color: #aaa; border: 1px solid #333;
+    padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600;
+}
+.admin-tab.active { background: #00d26a; color: black; border-color: #00d26a; }
+
+.admin-form {
+    background: #111; padding: 25px; border-radius: 8px; margin-bottom: 30px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 15px; border: 1px solid #333;
+}
+.admin-form label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.admin-form input, .admin-form select, .admin-form textarea {
+    padding: 12px; background: #222; border: 1px solid #444; color: white;
+    border-radius: 5px; width: 100%; box-sizing: border-box; font-family: inherit;
+}
+.full-width { grid-column: 1 / -1; }
+.checkbox-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #ddd; }
+.checkbox-row label { margin-bottom: 0; font-size: 14px; color: #ddd; }
+.checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #00d26a; }
+.admin-form-actions { display: flex; gap: 10px; }
+
+.table-wrapper { overflow-x: auto; }
+.admin-table {
+    width: 100%; border-collapse: collapse; margin-top: 10px;
+    background: #111; border-radius: 8px; overflow: hidden;
+}
+.admin-table th, .admin-table td {
+    border-bottom: 1px solid #333; padding: 14px; text-align: left; vertical-align: middle;
+}
+.admin-table th { background: #00d26a; color: black; font-weight: bold; }
+.admin-table-msg { text-align: center; color: #888; }
+.admin-table-error { text-align: center; color: #ff4444; }
+.admin-thumb {
+    width: 50px; height: 50px; object-fit: contain;
+    border-radius: 5px; border: 1px solid #444; background: #000;
+}
+
+.btn-success {
+    background: #00d26a; color: black; padding: 12px 20px; border: none;
+    cursor: pointer; border-radius: 5px; font-weight: bold; transition: 0.3s;
+}
+.btn-success:hover { background: #00e676; }
+.btn-cancel-edit {
+    display: none; padding: 12px 20px; background: #444; color: white;
+    border: none; border-radius: 5px; cursor: pointer;
+}
+.btn-edit {
+    background: #ffb800; color: black; padding: 8px 12px; border: none;
+    cursor: pointer; border-radius: 4px; margin-right: 5px; font-weight: 600;
+}
+.btn-danger { background: #ff4444; color: white; padding: 8px 12px; border: none; cursor: pointer; border-radius: 4px; }
+.btn-logout {
+    background: #222; color: #f87171; border: 1px solid #444;
+    padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: 600;
+}
+.btn-logout:hover { background: #331111; border-color: #f87171; }
+
+.badge-destacado {
+    display: inline-block; margin-left: 6px; padding: 2px 7px; font-size: 10px;
+    border-radius: 99px; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981;
+}
+.select-estado { background: #222; color: white; border: 1px solid #444; padding: 6px 10px; border-radius: 5px; }
+
+@media (max-width: 768px) {
+    .admin-form { grid-template-columns: 1fr; }
+}
