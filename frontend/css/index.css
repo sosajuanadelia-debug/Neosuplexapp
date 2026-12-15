@@ -92,6 +92,80 @@
 }
 .section-title p { color: var(--color-text-dull); margin-top: 10px; font-size: 15px; }
 
+/* Carrusel horizontal de Productos Destacados (4 visibles, cambio cada 8s) */
+.featured-carousel-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.featured-carousel-viewport {
+    overflow: hidden;
+    width: 100%;
+    padding: 8px 2px 14px;
+}
+
+.featured-carousel-track {
+    display: flex !important;
+    gap: 22px;
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.featured-carousel-track .product-card {
+    flex: 0 0 calc((100% - 66px) / 4);
+    min-width: calc((100% - 66px) / 4);
+}
+
+.carousel-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border-bright);
+    background: rgba(8, 12, 9, 0.9);
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: var(--transition);
+    z-index: 5;
+}
+
+.carousel-btn:hover {
+    background: var(--color-primary);
+    color: #000000;
+    box-shadow: 0 0 18px rgba(57, 255, 20, 0.45);
+    transform: scale(1.06);
+}
+
+.carousel-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.carousel-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    border: none;
+    background: #1f2b21;
+    cursor: pointer;
+    transition: var(--transition);
+    padding: 0;
+}
+
+.carousel-dot.active {
+    width: 26px;
+    background: var(--color-primary);
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.55);
+}
+
 .cta {
     background: radial-gradient(circle at top center, rgba(57, 255, 20, 0.22) 0%, #050905 68%);
     border-top: 1px solid rgba(57, 255, 20, 0.32);
@@ -116,6 +190,10 @@
 @media (max-width: 1024px) {
     .features-container { grid-template-columns: repeat(2, 1fr); }
     .hero h1 { font-size: 46px; }
+    .featured-carousel-track .product-card {
+        flex: 0 0 calc((100% - 44px) / 3);
+        min-width: calc((100% - 44px) / 3);
+    }
 }
 
 @media (max-width: 768px) {
@@ -132,8 +210,17 @@
     .hero p { margin-left: auto; margin-right: auto; }
     .hero h1 { font-size: 36px; }
     .features-container { grid-template-columns: 1fr; }
+    .featured-carousel-track .product-card {
+        flex: 0 0 calc((100% - 22px) / 2);
+        min-width: calc((100% - 22px) / 2);
+    }
+    .carousel-btn { width: 34px; height: 34px; }
 }
 
 @media (max-width: 480px) {
     .hero h1 { font-size: 30px; }
+    .featured-carousel-track .product-card {
+        flex: 0 0 100%;
+        min-width: 100%;
+    }
 }

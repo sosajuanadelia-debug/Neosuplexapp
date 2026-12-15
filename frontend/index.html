@@ -76,8 +76,18 @@
                 <h2>Productos Destacados</h2>
                 <p>Descubre nuestra selección de suplementos más populares</p>
             </div>
-            <div class="product-grid">
+            <div class="featured-carousel-wrapper" id="carrusel-destacados">
+                <button type="button" class="carousel-btn prev" id="carrusel-prev" aria-label="Anterior">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div class="featured-carousel-viewport">
+                    <div class="product-grid featured-carousel-track" id="carrusel-destacados-track"></div>
+                </div>
+                <button type="button" class="carousel-btn next" id="carrusel-next" aria-label="Siguiente">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
             </div>
+            <div class="carousel-dots" id="carrusel-destacados-dots"></div>
             <div class="text-center mt-3">
                 <a href="productos.html" class="btn-white-outline">Ver Todos los Productos</a>
             </div>
