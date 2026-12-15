@@ -18,12 +18,9 @@ function actualizarHeaderSesion() {
     } else if (token && role === 'cliente') {
         const etiqueta = nombre || email.split('@')[0] || 'Mi Cuenta';
         loginBtns.forEach(btn => {
-            btn.href = '#';
-            btn.innerHTML = `<i class="fas fa-sign-out-alt"></i> ${escapeHtml(etiqueta)} · Salir`;
-            btn.onclick = (e) => {
-                e.preventDefault();
-                cerrarSesionUsuario();
-            };
+            btn.href = 'perfil.html';
+            btn.onclick = null;
+            btn.innerHTML = `<i class="fas fa-user-circle"></i> ${escapeHtml(etiqueta)}`;
         });
     }
 }
@@ -32,15 +29,17 @@ async function autocompletarDatosCheckout() {
     const nombreInput = document.getElementById('checkout-nombre');
     const apellidoInput = document.getElementById('checkout-apellido');
     const emailInput = document.getElementById('checkout-email');
+    const telefonoInput = document.getElementById('checkout-telefono');
     const direccionInput = document.getElementById('checkout-direccion');
     const cpInput = document.getElementById('checkout-cp');
 
     if (!nombreInput && !emailInput && !direccionInput) return;
 
-    const aplicarCampos = ({ nombre, apellido, email, direccion, codigoPostal }) => {
+    const aplicarCampos = ({ nombre, apellido, email, telefono, direccion, codigoPostal }) => {
         if (nombreInput && !nombreInput.value && nombre) nombreInput.value = nombre;
         if (apellidoInput && !apellidoInput.value && apellido) apellidoInput.value = apellido;
         if (emailInput && !emailInput.value && email) emailInput.value = email;
+        if (telefonoInput && !telefonoInput.value && telefono) telefonoInput.value = telefono;
         if (direccionInput && !direccionInput.value && direccion) direccionInput.value = direccion;
         if (cpInput && !cpInput.value && codigoPostal) cpInput.value = codigoPostal;
     };
@@ -50,6 +49,7 @@ async function autocompletarDatosCheckout() {
         nombre: localStorage.getItem('neosuplex_nombre') || '',
         apellido: localStorage.getItem('neosuplex_apellido') || '',
         email: localStorage.getItem('neosuplex_email') || '',
+        telefono: localStorage.getItem('neosuplex_telefono') || '',
         direccion: localStorage.getItem('neosuplex_direccion') || '',
         codigoPostal: localStorage.getItem('neosuplex_cp') || ''
     });
@@ -69,6 +69,7 @@ async function autocompletarDatosCheckout() {
 
         if (data.nombre) localStorage.setItem('neosuplex_nombre', data.nombre);
         if (data.apellido) localStorage.setItem('neosuplex_apellido', data.apellido);
+        if (data.telefono) localStorage.setItem('neosuplex_telefono', data.telefono);
         if (data.direccion) localStorage.setItem('neosuplex_direccion', data.direccion);
         if (data.codigoPostal) localStorage.setItem('neosuplex_cp', data.codigoPostal);
 
@@ -76,9 +77,10 @@ async function autocompletarDatosCheckout() {
     } catch {}
 }
 
-async function guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, codigoPostal }) {
+async function guardarDatosEnvioUsuario({ nombre, apellido, email, telefono, direccion, codigoPostal }) {
     if (nombre) localStorage.setItem('neosuplex_nombre', nombre);
     if (apellido) localStorage.setItem('neosuplex_apellido', apellido);
+    if (telefono) localStorage.setItem('neosuplex_telefono', telefono);
     if (direccion) localStorage.setItem('neosuplex_direccion', direccion);
     if (codigoPostal) localStorage.setItem('neosuplex_cp', codigoPostal);
 
@@ -93,7 +95,7 @@ async function guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, co
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`
             },
-            body: JSON.stringify({ nombre, apellido, email, direccion, codigoPostal })
+            body: JSON.stringify({ nombre, apellido, email, telefono, direccion, codigoPostal })
         });
     } catch {}
 }
@@ -104,6 +106,7 @@ function cerrarSesionUsuario() {
     localStorage.removeItem('neosuplex_email');
     localStorage.removeItem('neosuplex_nombre');
     localStorage.removeItem('neosuplex_apellido');
+    localStorage.removeItem('neosuplex_telefono');
     localStorage.removeItem('neosuplex_direccion');
     localStorage.removeItem('neosuplex_cp');
     localStorage.removeItem('neosuplex_avatar');
@@ -169,6 +172,9 @@ function guardarSesionCliente(session) {
     localStorage.setItem('neosuplex_email', user.email || '');
     localStorage.setItem('neosuplex_nombre', nombre);
     localStorage.setItem('neosuplex_apellido', apellido);
+    if (meta.telefono) localStorage.setItem('neosuplex_telefono', meta.telefono);
+    if (meta.direccion) localStorage.setItem('neosuplex_direccion', meta.direccion);
+    if (meta.codigo_postal) localStorage.setItem('neosuplex_cp', meta.codigo_postal);
     localStorage.setItem('neosuplex_avatar', meta.avatar_url || meta.picture || '');
     localStorage.removeItem('esProveedor');
 }
@@ -286,6 +292,7 @@ function inicializarLoginForm() {
         const nombre = document.getElementById('reg-nombre').value.trim();
         const apellido = document.getElementById('reg-apellido').value.trim();
         const email = document.getElementById('reg-email').value.trim();
+        const telefono = document.getElementById('reg-telefono')?.value.trim() || '';
         const password = document.getElementById('reg-pass').value;
         const confirmPass = document.getElementById('reg-pass-confirm').value;
         const btn = document.getElementById('btn-register');
@@ -306,7 +313,7 @@ function inicializarLoginForm() {
                 email,
                 password,
                 options: {
-                    data: { nombre, apellido },
+                    data: { nombre, apellido, telefono },
                     emailRedirectTo: `${window.location.origin}/login.html`
                 }
             });

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Cuenta - Neosuplex</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/perfil.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="https://res.cloudinary.com/dtxnm8mw/image/upload/v1797368126/Gemini_Generated_Image_8acde9fae03fe452.png" alt="Neosuplex Logo">
+            </a>
+            <nav class="nav">
+                <ul class="nav-links">
+                    <li><a href="index.html">Inicio</a></li>
+                    <li><a href="productos.html">Productos</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <a href="carrito.html" class="cart-icon">
+                    <i class="fas fa-shopping-cart"></i><span class="cart-count">0</span>
+                </a>
+                <a href="login.html" class="btn-blue btn-icon">
+                    <i class="far fa-user"></i> Iniciar Sesión
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="profile-section">
+        <div class="container profile-container">
+
+            <div class="profile-hero">
+                <div class="profile-identity">
+                    <div id="perfil-avatar" class="profile-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <h1 id="perfil-titulo">Mi Cuenta</h1>
+                        <p id="perfil-email-header" class="profile-email">Cargando...</p>
+                        <div class="profile-badges">
+                            <span id="perfil-puntos" class="profile-pill"><i class="fas fa-star"></i> 0 puntos</span>
+                            <span id="perfil-provider" class="profile-pill provider"><i class="fas fa-shield-alt"></i> Cuenta verificada</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-logout-profile" onclick="cerrarSesionUsuario()">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+            </div>
+
+            <div class="profile-grid">
+                <!-- DATOS PERSONALES Y ENVÍO -->
+                <div class="profile-card">
+                    <h2><i class="fas fa-id-card"></i> Datos Personales y de Envío</h2>
+                    <div id="perfil-alert" class="profile-alert"></div>
+                    <form id="form-perfil" class="profile-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="perfil-nombre">Nombre</label>
+                                <input type="text" id="perfil-nombre" placeholder="Ej. Juan" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="perfil-apellido">Apellido</label>
+                                <input type="text" id="perfil-apellido" placeholder="Ej. Pérez" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="perfil-telefono">Número de Celular / WhatsApp</label>
+                            <input type="tel" id="perfil-telefono" placeholder="Ej. +54 9 261 123-4567">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="perfil-direccion">Dirección Completa</label>
+                                <input type="text" id="perfil-direccion" placeholder="Calle, Número, Piso...">
+                            </div>
+                            <div class="form-group">
+                                <label for="perfil-cp">Código Postal</label>
+                                <input type="text" id="perfil-cp" placeholder="Ej. 5500">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-guardar-perfil" class="btn-blue btn-full">
+                            <i class="fas fa-save"></i> Guardar Cambios
+                        </button>
+                    </form>
+                </div>
+
+                <!-- SEGURIDAD DE LA CUENTA -->
+                <div class="profile-card">
+                    <h2><i class="fas fa-lock"></i> Seguridad de Cuenta</h2>
+                    <div id="seguridad-alert" class="profile-alert"></div>
+
+                    <form id="form-password" class="profile-form">
+                        <p id="google-pass-note" class="security-note" style="display:none;">
+                            Iniciaste sesión con Google. Si quieres, también puedes definir una contraseña para entrar con tu email.
+                        </p>
+                        <div class="form-group">
+                            <label for="sec-pass-new">Nueva Contraseña (mín. 6 caracteres)</label>
+                            <input type="password" id="sec-pass-new" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="sec-pass-confirm">Confirmar Nueva Contraseña</label>
+                            <input type="password" id="sec-pass-confirm" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+                        </div>
+                        <button type="submit" id="btn-cambiar-pass" class="btn-white-outline btn-full">
+                            <i class="fas fa-key"></i> Actualizar Contraseña
+                        </button>
+                    </form>
+
+                    <hr class="security-divider">
+
+                    <form id="form-email" class="profile-form">
+                        <p class="security-note">
+                            Al cambiar tu correo, Supabase enviará un enlace de confirmación para validar el cambio.
+                        </p>
+                        <div class="form-group">
+                            <label for="sec-email-new">Nuevo Correo Electrónico</label>
+                            <input type="email" id="sec-email-new" placeholder="nuevo@email.com" required autocomplete="email">
+                        </div>
+                        <button type="submit" id="btn-cambiar-email" class="btn-white-outline btn-full">
+                            <i class="fas fa-envelope"></i> Cambiar Correo
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- HISTORIAL DE PEDIDOS -->
+            <div class="profile-card">
+                <h2><i class="fas fa-receipt"></i> Mis Pedidos</h2>
+                <div class="orders-table-wrap">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Pedido</th>
+                                <th>Productos</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="perfil-tabla-pedidos">
+                            <tr><td colspan="4" style="text-align:center; color:var(--color-text-dull);">Cargando tus pedidos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/perfil.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.perfiles (
     apellido TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
     avatar_url TEXT DEFAULT '',
+    telefono TEXT NOT NULL DEFAULT '',
     direccion TEXT NOT NULL DEFAULT '',
     codigo_postal TEXT NOT NULL DEFAULT '',
     rol TEXT NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'proveedor')),
@@ -18,6 +19,7 @@ CREATE TABLE IF NOT EXISTS public.perfiles (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS telefono TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS direccion TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS codigo_postal TEXT NOT NULL DEFAULT '';
 
@@ -77,12 +79,13 @@ BEGIN
         ''
     );
 
-    INSERT INTO public.perfiles (id, nombre, apellido, email, avatar_url, rol)
+    INSERT INTO public.perfiles (id, nombre, apellido, email, telefono, avatar_url, rol)
     VALUES (
         NEW.id,
         v_nombre,
         v_apellido,
         COALESCE(NEW.email, ''),
+        COALESCE(NEW.raw_user_meta_data ->> 'telefono', ''),
         v_avatar,
         'cliente'
     )

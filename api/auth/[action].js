@@ -138,59 +138,92 @@ export default async function handler(req, res) {
             const fullName = meta.full_name || meta.name || '';
             const defaultNombre = meta.nombre || meta.given_name || fullName.split(' ')[0] || '';
             const defaultApellido = meta.apellido || meta.family_name || fullName.split(' ').slice(1).join(' ') || '';
+            const defaultTelefono = meta.telefono || '';
+            const defaultDireccion = meta.direccion || '';
+            const defaultCp = meta.codigo_postal || '';
+            const provider = user.app_metadata?.provider || 'email';
 
             if (req.method === 'GET') {
                 let perfil = null;
                 try {
                     const { data } = await supabase
                         .from('perfiles')
-                        .select('nombre, apellido, email, direccion, codigo_postal, puntos')
+                        .select('nombre, apellido, email, telefono, direccion, codigo_postal, puntos')
                         .eq('id', user.id)
                         .maybeSingle();
                     perfil = data;
                 } catch {}
 
-                let direccion = perfil?.direccion || '';
-                let codigoPostal = perfil?.codigo_postal || '';
                 let nombre = perfil?.nombre || defaultNombre;
                 let apellido = perfil?.apellido || defaultApellido;
+                let telefono = perfil?.telefono || defaultTelefono;
+                let direccion = perfil?.direccion || defaultDireccion;
+                let codigoPostal = perfil?.codigo_postal || defaultCp;
 
-                // Respaldo: si aún no hay dirección en perfiles, buscar el último pedido de este mismo email autenticado
-                if ((!direccion || !codigoPostal) && user.email) {
-                    const { data: ultimoPedido } = await supabase
+                // Traer pedidos del propio usuario autenticado + respaldo de envío desde su último pedido
+                let pedidos = [];
+                if (user.email) {
+                    const { data: pedidosDb } = await supabase
                         .from('pedidos')
-                        .select('cliente_nombre, cliente_apellido, direccion, codigo_postal')
+                        .select('id, cliente_nombre, cliente_apellido, direccion, codigo_postal, total, estado, puntos_otorgados, created_at, pedido_items(nombre_producto, cantidad, precio_unitario)')
                         .eq('cliente_email', user.email)
                         .order('created_at', { ascending: false })
-                        .limit(1)
-                        .maybeSingle();
+                        .limit(20);
 
-                    if (ultimoPedido) {
-                        if (!nombre) nombre = ultimoPedido.cliente_nombre || '';
-                        if (!apellido) apellido = ultimoPedido.cliente_apellido || '';
-                        if (!direccion) direccion = ultimoPedido.direccion || '';
-                        if (!codigoPostal) codigoPostal = ultimoPedido.codigo_postal || '';
+                    if (Array.isArray(pedidosDb)) {
+                        pedidos = pedidosDb;
+                        const ultimo = pedidosDb[0];
+                        if (ultimo) {
+                            if (!nombre) nombre = ultimo.cliente_nombre || '';
+                            if (!apellido) apellido = ultimo.cliente_apellido || '';
+                            if (!direccion) direccion = ultimo.direccion || '';
+                            if (!codigoPostal) codigoPostal = ultimo.codigo_postal || '';
+                        }
                     }
                 }
+
+                const puntosPedidos = pedidos.reduce((acc, p) => acc + Number(p.puntos_otorgados || 0), 0);
 
                 return res.status(200).json({
                     ok: true,
                     nombre,
                     apellido,
                     email: user.email || '',
+                    telefono,
                     direccion,
                     codigoPostal,
-                    puntos: Number(perfil?.puntos || 0)
+                    avatarUrl: meta.avatar_url || meta.picture || '',
+                    provider,
+                    puntos: Math.max(Number(perfil?.puntos || 0), puntosPedidos),
+                    pedidos
                 });
             }
 
             if (req.method === 'PUT') {
                 const body = await readJsonBody(req);
-                const nombre = String(body.nombre || defaultNombre).trim();
-                const apellido = String(body.apellido || defaultApellido).trim();
-                const direccion = String(body.direccion || '').trim();
-                const codigoPostal = String(body.codigoPostal || '').trim();
+                const nombre = String(body.nombre ?? defaultNombre).trim();
+                const apellido = String(body.apellido ?? defaultApellido).trim();
+                const telefono = String(body.telefono ?? defaultTelefono).trim();
+                const direccion = String(body.direccion ?? defaultDireccion).trim();
+                const codigoPostal = String(body.codigoPostal ?? defaultCp).trim();
 
+                // 1. Guardar en user_metadata de Supabase Auth (persiste siempre, incluso sin tabla perfiles)
+                try {
+                    await supabase.auth.admin.updateUserById(user.id, {
+                        user_metadata: {
+                            ...meta,
+                            nombre,
+                            apellido,
+                            telefono,
+                            direccion,
+                            codigo_postal: codigoPostal
+                        }
+                    });
+                } catch (err) {
+                    console.warn('[Perfil] No se pudo actualizar user_metadata:', err.message);
+                }
+
+                // 2. Guardar también en tabla public.perfiles si existe
                 try {
                     await supabase
                         .from('perfiles')
@@ -200,6 +233,7 @@ export default async function handler(req, res) {
                                 email: user.email || '',
                                 nombre,
                                 apellido,
+                                telefono,
                                 direccion,
                                 codigo_postal: codigoPostal
                             },
@@ -214,6 +248,7 @@ export default async function handler(req, res) {
                     nombre,
                     apellido,
                     email: user.email || '',
+                    telefono,
                     direccion,
                     codigoPostal
                 });

@@ -317,6 +317,7 @@ function irPaso2() {
     const nombre = document.getElementById('checkout-nombre')?.value.trim();
     const apellido = document.getElementById('checkout-apellido')?.value.trim();
     const email = document.getElementById('checkout-email')?.value.trim();
+    const telefono = document.getElementById('checkout-telefono')?.value.trim() || '';
     const direccion = document.getElementById('checkout-direccion')?.value.trim();
     const cp = document.getElementById('checkout-cp')?.value.trim();
 
@@ -326,7 +327,7 @@ function irPaso2() {
     }
 
     if (typeof guardarDatosEnvioUsuario === 'function') {
-        guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, codigoPostal: cp });
+        guardarDatosEnvioUsuario({ nombre, apellido, email, telefono, direccion, codigoPostal: cp });
     }
 
     // Si ya tiene sesión iniciada, seleccionamos Cliente y saltamos directo al Paso 3 (Pago)
