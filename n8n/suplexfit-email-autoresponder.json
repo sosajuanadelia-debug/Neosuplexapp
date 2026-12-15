@@ -1,0 +1,443 @@
+{
+  "name": "SuplexFit - Respuesta Automática de Correos con IA y Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "q": "is:unread subject:\"Consulta NeoSuplex\" -from:me"
+        },
+        "options": {}
+      },
+      "id": "d1b2c3d4-4001-4000-8000-000000000001",
+      "name": "Gmail Trigger (Consulta NeoSuplex)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -920,
+        -120
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "suplexfit-contacto",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "d1b2c3d4-4002-4000-8000-000000000002",
+      "name": "Webhook Contacto Email",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -920,
+        100
+      ],
+      "webhookId": "suplexfit-contacto"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst isWebhook = Boolean(raw.body);\nconst src = isWebhook ? raw.body : raw;\n\nconst rawFrom = String(\n  src.from?.value?.[0]?.address ||\n  src.From ||\n  src.from ||\n  src.email ||\n  src.cliente_email ||\n  ''\n).trim();\n\nconst emailMatch = rawFrom.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);\nconst senderEmail = emailMatch ? emailMatch[0].toLowerCase() : '';\n\nconst subject = String(src.Subject || src.subject || src.asunto || 'Consulta NeoSuplex').trim();\nconst bodyText = String(\n  src.message ||\n  src.mensaje ||\n  src.text ||\n  src.textPlain ||\n  src.snippet ||\n  ''\n).trim();\n\nconst blockedSenders = ['noreply', 'no-reply', 'mailer-daemon', 'postmaster', 'sosajuanadelia@gmail.com'];\nconst isBlocked = !isWebhook && blockedSenders.some(b => senderEmail.includes(b));\nconst isAlreadyReply = !isWebhook && /^re:/i.test(subject);\n\nconst valid = Boolean(senderEmail && bodyText && !isBlocked && !isAlreadyReply);\nconst replySubject = /^re:/i.test(subject) ? subject : `Re: ${subject}`;\n\nreturn [{\n  json: {\n    valid,\n    origen: isWebhook ? 'webhook' : 'gmail',\n    senderEmail,\n    subject,\n    replySubject,\n    chatInput: `Asunto: ${subject}\\nMensaje del cliente: ${bodyText}`,\n    sessionId: `email-${senderEmail || 'anon'}`\n  }\n}];"
+      },
+      "id": "d1b2c3d4-4003-4000-8000-000000000003",
+      "name": "Normalizar Correo Entrante",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        -10
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-email-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d1b2c3d4-4004-4000-8000-000000000004",
+      "name": "¿Es Consulta Válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        -10
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Eres el asistente virtual de atención por correo de NeoSuplex / SuplexFit (tienda de suplementos deportivos).\n\nResponde el correo del cliente en español con tono cordial, profesional y claro:\n1. SIEMPRE usa `consultar_productos` antes de responder consultas sobre catálogo, precios, categorías o stock. Nunca inventes precios, IDs ni disponibilidad.\n2. Si preguntan por el estado de un pedido con su número/ID, usa `consultar_pedido`.\n3. Cuando recomiendes o menciones un producto, incluye SIEMPRE el enlace directo utilizando el campo `id` real de la base de datos:\n\nNombre: {nombre_producto}\nPrecio: ${precio}\nDescripción: {descripcion_corta}\nEnlace: https://neosuplexapp.vercel.app/producto?id={id_producto}\n\nReglas estrictas:\n- Nunca inventes enlaces ni IDs.\n- Escribe la URL limpia sin Markdown después de \"Enlace: \".\n- Si un producto tiene stock 0, avisa que está agotado y sugiere una alternativa disponible.\n- Cierra el mensaje firmando como: Equipo NeoSuplex."
+        }
+      },
+      "id": "d1b2c3d4-4005-4000-8000-000000000005",
+      "name": "AI Agent Correo NeoSuplex",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -120,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "d1b2c3d4-4006-4000-8000-000000000006",
+      "name": "Google Gemini (Correo)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CONFIGURE_GEMINI_CREDENTIAL",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalizar Correo Entrante').item.json.sessionId }}",
+        "contextWindowLength": 6
+      },
+      "id": "d1b2c3d4-4007-4000-8000-000000000007",
+      "name": "Memoria por Cliente Email",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -40,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta el catálogo real de productos en Supabase (id, nombre, descripcion, precio, categoria, stock, destacado).",
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/productos?select=id,nombre,descripcion,precio,categoria,stock,destacado&order=destacado.desc,id.asc",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1b2c3d4-4008-4000-8000-000000000008",
+      "name": "consultar_productos",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta el estado y los ítems de un pedido existente en Supabase usando su ID numérico.",
+        "method": "GET",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/pedidos?select=id,cliente_nombre,cliente_apellido,cliente_email,total,estado,puntos_otorgados,created_at,pedido_items(nombre_producto,cantidad,precio_unitario)&id=eq.{{ $fromAI('pedido_id', 'ID numérico del pedido a consultar', 'number') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1b2c3d4-4009-4000-8000-000000000009",
+      "name": "consultar_pedido",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        340,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const correo = $('Normalizar Correo Entrante').first().json;\nconst rawReply = String($input.first().json.output || 'Gracias por escribirnos a NeoSuplex. En breve te responderemos.');\n\nconst escaped = rawReply\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;');\n\nconst htmlBody = escaped\n  .replace(/(https?:\\/\\/[^\\s<>\"]+)/gi, '<a href=\"$1\" style=\"color:#059669;font-weight:bold;\">$1</a>')\n  .replace(/\\n/g, '<br>');\n\nconst emailHtml = `\n  <div style=\"font-family:Arial,Helvetica,sans-serif;max-width:620px;margin:0 auto;color:#111827;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;\">\n    <div style=\"background:#000000;color:#10b981;padding:18px 24px;\">\n      <h2 style=\"margin:0;font-size:20px;\">NeoSuplex · Respuesta a tu consulta</h2>\n    </div>\n    <div style=\"padding:24px;font-size:14px;line-height:1.6;\">\n      ${htmlBody}\n      <hr style=\"border:none;border-top:1px solid #e5e7eb;margin:20px 0;\">\n      <p style=\"font-size:12px;color:#6b7280;margin:0;\">\n        Visita nuestra tienda: <a href=\"https://neosuplexapp.vercel.app\" style=\"color:#059669;\">neosuplexapp.vercel.app</a>\n      </p>\n    </div>\n  </div>\n`;\n\nreturn [{\n  json: {\n    origen: correo.origen,\n    senderEmail: correo.senderEmail,\n    replySubject: correo.replySubject,\n    replyText: rawReply,\n    emailHtml\n  }\n}];"
+      },
+      "id": "d1b2c3d4-4010-4000-8000-000000000010",
+      "name": "Formatear Respuesta Email HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.senderEmail }}",
+        "subject": "={{ $json.replySubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {}
+      },
+      "id": "d1b2c3d4-4011-4000-8000-000000000011",
+      "name": "Responder Consulta por Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        -40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CONFIGURE_GMAIL_CREDENTIAL",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-contacto-webhook",
+              "leftValue": "={{ $('Formatear Respuesta Email HTML').item.json.origen }}",
+              "rightValue": "webhook",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d1b2c3d4-4012-4000-8000-000000000012",
+      "name": "¿Vino de Webhook Contacto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        740,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"to\": {{ JSON.stringify($('Formatear Respuesta Email HTML').item.json.senderEmail) }},\n  \"subject\": {{ JSON.stringify($('Formatear Respuesta Email HTML').item.json.replySubject) }},\n  \"reply\": {{ JSON.stringify($('Formatear Respuesta Email HTML').item.json.replyText) }}\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d1b2c3d4-4013-4000-8000-000000000013",
+      "name": "Responder Webhook Contacto",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Gmail Trigger (Consulta NeoSuplex)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Correo Entrante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Contacto Email": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Correo Entrante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Correo Entrante": {
+      "main": [
+        [
+          {
+            "node": "¿Es Consulta Válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es Consulta Válida?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Correo NeoSuplex",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Agent Correo NeoSuplex": {
+      "main": [
+        [
+          {
+            "node": "Formatear Respuesta Email HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini (Correo)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Correo NeoSuplex",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria por Cliente Email": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent Correo NeoSuplex",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_productos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Correo NeoSuplex",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_pedido": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Correo NeoSuplex",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Respuesta Email HTML": {
+      "main": [
+        [
+          {
+            "node": "Responder Consulta por Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder Consulta por Gmail": {
+      "main": [
+        [
+          {
+            "node": "¿Vino de Webhook Contacto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Vino de Webhook Contacto?": {
+      "main": [
+        [
+          {
+            "node": "Responder Webhook Contacto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
