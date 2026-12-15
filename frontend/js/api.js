@@ -4,7 +4,7 @@
 const API_BASE = window.location.protocol === 'file:'
     ? 'http://localhost:3000/api'
     : '/api';
-const FALLBACK_IMAGE = 'imagenes/Logo1.0.png';
+const FALLBACK_IMAGE = 'https://res.cloudinary.com/dtxnm8mw/image/upload/v1797366873/copy_of_logo10.webp';
 
 let listaCompletaProductos = [];
 

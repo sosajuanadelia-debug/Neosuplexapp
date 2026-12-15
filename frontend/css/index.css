@@ -3,7 +3,7 @@
    ========================================= */
 .hero {
     background-color: #000000;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('../imagenes/fondo.png');
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://res.cloudinary.com/dtxnm8mw/image/upload/v1797366590/fondo1.webp');
     background-size: contain;
     background-position: right center;
     background-repeat: no-repeat;
