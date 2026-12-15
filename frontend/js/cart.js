@@ -208,7 +208,7 @@ function seleccionarMetodoPago(metodo) {
 async function cargarCotizacionCripto() {
     if (!datosCotizacionCripto) {
         try {
-            const res = await fetch(`${API_BASE}/cripto/cotizacion`);
+            const res = await fetch(`${API_BASE}/cripto`);
             const data = await res.json();
             if (res.ok && data.ok) {
                 datosCotizacionCripto = data;
@@ -342,7 +342,7 @@ async function finalizarCompra() {
 
         try {
             const txHash = document.getElementById('crypto-tx-hash')?.value.trim() || '';
-            const res = await fetch(`${API_BASE}/cripto/crear-pedido`, {
+            const res = await fetch(`${API_BASE}/cripto`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

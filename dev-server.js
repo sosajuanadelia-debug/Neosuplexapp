@@ -5,9 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import healthHandler from './api/health.js';
-import authConfigHandler from './api/auth/config.js';
-import loginHandler from './api/auth/login.js';
-import verifyHandler from './api/auth/verify.js';
+import authActionHandler from './api/auth/[action].js';
 import productosIndexHandler from './api/productos/index.js';
 import productosIdHandler from './api/productos/[id].js';
 import pedidosIndexHandler from './api/pedidos/index.js';
@@ -15,8 +13,7 @@ import pedidosIdHandler from './api/pedidos/[id].js';
 import mpPreferenciaHandler from './api/mercadopago/preferencia.js';
 import mpWebhookHandler from './api/mercadopago/webhook.js';
 import mpVerificarHandler from './api/mercadopago/verificar.js';
-import criptoCotizacionHandler from './api/cripto/cotizacion.js';
-import criptoCrearPedidoHandler from './api/cripto/crear-pedido.js';
+import criptoHandler from './api/cripto.js';
 import chatHandler from './api/chat.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,9 +52,12 @@ async function routeApi(req, res, pathname, searchParams) {
     req.query = Object.fromEntries(searchParams.entries());
 
     if (pathname === '/api/health') return healthHandler(req, res);
-    if (pathname === '/api/auth/config') return authConfigHandler(req, res);
-    if (pathname === '/api/auth/login') return loginHandler(req, res);
-    if (pathname === '/api/auth/verify') return verifyHandler(req, res);
+
+    const authMatch = pathname.match(/^\/api\/auth\/([^/]+)$/);
+    if (authMatch) {
+        req.query.action = decodeURIComponent(authMatch[1]);
+        return authActionHandler(req, res);
+    }
     if (pathname === '/api/productos' || pathname === '/api/productos/') {
         return productosIndexHandler(req, res);
     }
@@ -87,11 +87,8 @@ async function routeApi(req, res, pathname, searchParams) {
     if (pathname === '/api/mercadopago/verificar') {
         return mpVerificarHandler(req, res);
     }
-    if (pathname === '/api/cripto/cotizacion') {
-        return criptoCotizacionHandler(req, res);
-    }
-    if (pathname === '/api/cripto/crear-pedido') {
-        return criptoCrearPedidoHandler(req, res);
+    if (pathname === '/api/cripto' || pathname === '/api/cripto/') {
+        return criptoHandler(req, res);
     }
     if (pathname === '/api/chat') {
         return chatHandler(req, res);
