@@ -99,7 +99,7 @@ async function cargarProductosEnTabla() {
                     <span style="font-size:12px; color:#888; font-weight:normal;">${escapeHtml(p.categoria)}</span>
                 </td>
                 <td>$${formatearPrecio(p.precio)}</td>
-                <td style="color:${stockActual > 0 ? '#00d26a' : '#ff4444'};">${stockActual} uds.</td>
+                <td style="color:${stockActual > 0 ? '#39ff14' : '#ff4444'}; font-weight:600;">${stockActual} uds.</td>
                 <td>
                     <button type="button" class="btn-edit" onclick="prepararEdicion(${p.id})"><i class="fas fa-edit"></i> Editar</button>
                     <button type="button" class="btn-danger" onclick="eliminarProducto(${p.id})"><i class="fas fa-trash"></i></button>
@@ -204,7 +204,7 @@ function limpiarFormulario() {
 
     const btnGuardar = document.getElementById('btn-guardar');
     btnGuardar.innerHTML = '<i class="fas fa-save"></i> Guardar Producto';
-    btnGuardar.style.background = '#00d26a';
+    btnGuardar.style.background = '#39ff14';
     document.getElementById('btn-cancelar').style.display = 'none';
 }
 
@@ -249,7 +249,7 @@ async function cargarPedidosEnTabla() {
                     <span style="font-size:11px; color:#666;">${escapeHtml(pedido.direccion)} (CP ${escapeHtml(pedido.codigo_postal)})</span>
                 </td>
                 <td style="font-size:13px;">${itemsTexto || '-'}</td>
-                <td style="color:#00d26a; font-weight:bold;">$${formatearPrecio(pedido.total)}</td>
+                <td style="color:#39ff14; font-weight:bold;">$${formatearPrecio(pedido.total)}</td>
                 <td><span style="font-size:12px; text-transform:capitalize;">${escapeHtml(pedido.tipo_cliente)}</span></td>
                 <td>
                     <select class="select-estado" onchange="cambiarEstadoPedido(${pedido.id}, this.value)">
