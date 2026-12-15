@@ -10,11 +10,16 @@ CREATE TABLE IF NOT EXISTS public.perfiles (
     apellido TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
     avatar_url TEXT DEFAULT '',
+    direccion TEXT NOT NULL DEFAULT '',
+    codigo_postal TEXT NOT NULL DEFAULT '',
     rol TEXT NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'proveedor')),
     puntos INTEGER NOT NULL DEFAULT 0 CHECK (puntos >= 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS direccion TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.perfiles ADD COLUMN IF NOT EXISTS codigo_postal TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_perfiles_email ON public.perfiles (email);
 

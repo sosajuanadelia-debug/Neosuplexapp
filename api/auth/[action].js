@@ -8,7 +8,7 @@ import { getSupabaseClient } from '../../lib/supabase.js';
 import { applyCors, readJsonBody, handleError } from '../../lib/http.js';
 
 export default async function handler(req, res) {
-    if (applyCors(req, res, 'GET,POST,OPTIONS')) return;
+    if (applyCors(req, res, 'GET,POST,PUT,OPTIONS')) return;
 
     const action = String(req.query?.action || '').trim().toLowerCase();
 
@@ -118,6 +118,108 @@ export default async function handler(req, res) {
                 apellido,
                 avatarUrl: meta.avatar_url || meta.picture || ''
             });
+        }
+
+        // GET & PUT /api/auth/perfil (guardar y autocompletar datos de envío del usuario autenticado)
+        if (action === 'perfil') {
+            const token = getBearerToken(req);
+            if (!token) {
+                return res.status(401).json({ error: 'Debes iniciar sesión.' });
+            }
+
+            const supabase = getSupabaseClient();
+            const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+            if (userErr || !userData?.user) {
+                return res.status(401).json({ error: 'Sesión inválida o expirada.' });
+            }
+
+            const user = userData.user;
+            const meta = user.user_metadata || {};
+            const fullName = meta.full_name || meta.name || '';
+            const defaultNombre = meta.nombre || meta.given_name || fullName.split(' ')[0] || '';
+            const defaultApellido = meta.apellido || meta.family_name || fullName.split(' ').slice(1).join(' ') || '';
+
+            if (req.method === 'GET') {
+                let perfil = null;
+                try {
+                    const { data } = await supabase
+                        .from('perfiles')
+                        .select('nombre, apellido, email, direccion, codigo_postal, puntos')
+                        .eq('id', user.id)
+                        .maybeSingle();
+                    perfil = data;
+                } catch {}
+
+                let direccion = perfil?.direccion || '';
+                let codigoPostal = perfil?.codigo_postal || '';
+                let nombre = perfil?.nombre || defaultNombre;
+                let apellido = perfil?.apellido || defaultApellido;
+
+                // Respaldo: si aún no hay dirección en perfiles, buscar el último pedido de este mismo email autenticado
+                if ((!direccion || !codigoPostal) && user.email) {
+                    const { data: ultimoPedido } = await supabase
+                        .from('pedidos')
+                        .select('cliente_nombre, cliente_apellido, direccion, codigo_postal')
+                        .eq('cliente_email', user.email)
+                        .order('created_at', { ascending: false })
+                        .limit(1)
+                        .maybeSingle();
+
+                    if (ultimoPedido) {
+                        if (!nombre) nombre = ultimoPedido.cliente_nombre || '';
+                        if (!apellido) apellido = ultimoPedido.cliente_apellido || '';
+                        if (!direccion) direccion = ultimoPedido.direccion || '';
+                        if (!codigoPostal) codigoPostal = ultimoPedido.codigo_postal || '';
+                    }
+                }
+
+                return res.status(200).json({
+                    ok: true,
+                    nombre,
+                    apellido,
+                    email: user.email || '',
+                    direccion,
+                    codigoPostal,
+                    puntos: Number(perfil?.puntos || 0)
+                });
+            }
+
+            if (req.method === 'PUT') {
+                const body = await readJsonBody(req);
+                const nombre = String(body.nombre || defaultNombre).trim();
+                const apellido = String(body.apellido || defaultApellido).trim();
+                const direccion = String(body.direccion || '').trim();
+                const codigoPostal = String(body.codigoPostal || '').trim();
+
+                try {
+                    await supabase
+                        .from('perfiles')
+                        .upsert(
+                            {
+                                id: user.id,
+                                email: user.email || '',
+                                nombre,
+                                apellido,
+                                direccion,
+                                codigo_postal: codigoPostal
+                            },
+                            { onConflict: 'id' }
+                        );
+                } catch (err) {
+                    console.warn('[Perfil] No se pudo guardar en tabla perfiles:', err.message);
+                }
+
+                return res.status(200).json({
+                    ok: true,
+                    nombre,
+                    apellido,
+                    email: user.email || '',
+                    direccion,
+                    codigoPostal
+                });
+            }
+
+            return res.status(405).json({ error: 'Método no permitido.' });
         }
 
         return res.status(404).json({ error: 'Ruta de autenticación no encontrada.' });

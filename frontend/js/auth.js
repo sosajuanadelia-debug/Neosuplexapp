@@ -28,21 +28,74 @@ function actualizarHeaderSesion() {
     }
 }
 
-function autocompletarDatosCheckout() {
-    const token = localStorage.getItem('neosuplex_token');
-    if (!token) return;
-
+async function autocompletarDatosCheckout() {
     const nombreInput = document.getElementById('checkout-nombre');
     const apellidoInput = document.getElementById('checkout-apellido');
     const emailInput = document.getElementById('checkout-email');
+    const direccionInput = document.getElementById('checkout-direccion');
+    const cpInput = document.getElementById('checkout-cp');
 
-    const nombre = localStorage.getItem('neosuplex_nombre') || '';
-    const apellido = localStorage.getItem('neosuplex_apellido') || '';
-    const email = localStorage.getItem('neosuplex_email') || '';
+    if (!nombreInput && !emailInput && !direccionInput) return;
 
-    if (nombreInput && !nombreInput.value && nombre) nombreInput.value = nombre;
-    if (apellidoInput && !apellidoInput.value && apellido) apellidoInput.value = apellido;
-    if (emailInput && !emailInput.value && email) emailInput.value = email;
+    const aplicarCampos = ({ nombre, apellido, email, direccion, codigoPostal }) => {
+        if (nombreInput && !nombreInput.value && nombre) nombreInput.value = nombre;
+        if (apellidoInput && !apellidoInput.value && apellido) apellidoInput.value = apellido;
+        if (emailInput && !emailInput.value && email) emailInput.value = email;
+        if (direccionInput && !direccionInput.value && direccion) direccionInput.value = direccion;
+        if (cpInput && !cpInput.value && codigoPostal) cpInput.value = codigoPostal;
+    };
+
+    // 1. Autocompletado instantáneo desde localStorage
+    aplicarCampos({
+        nombre: localStorage.getItem('neosuplex_nombre') || '',
+        apellido: localStorage.getItem('neosuplex_apellido') || '',
+        email: localStorage.getItem('neosuplex_email') || '',
+        direccion: localStorage.getItem('neosuplex_direccion') || '',
+        codigoPostal: localStorage.getItem('neosuplex_cp') || ''
+    });
+
+    // 2. Si el usuario inició sesión como cliente, traer sus datos guardados en Supabase
+    const token = localStorage.getItem('neosuplex_token');
+    const role = localStorage.getItem('neosuplex_role');
+    if (!token || role !== 'cliente') return;
+
+    try {
+        const res = await fetch(`${API_BASE}/auth/perfil`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok) return;
+
+        if (data.nombre) localStorage.setItem('neosuplex_nombre', data.nombre);
+        if (data.apellido) localStorage.setItem('neosuplex_apellido', data.apellido);
+        if (data.direccion) localStorage.setItem('neosuplex_direccion', data.direccion);
+        if (data.codigoPostal) localStorage.setItem('neosuplex_cp', data.codigoPostal);
+
+        aplicarCampos(data);
+    } catch {}
+}
+
+async function guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, codigoPostal }) {
+    if (nombre) localStorage.setItem('neosuplex_nombre', nombre);
+    if (apellido) localStorage.setItem('neosuplex_apellido', apellido);
+    if (direccion) localStorage.setItem('neosuplex_direccion', direccion);
+    if (codigoPostal) localStorage.setItem('neosuplex_cp', codigoPostal);
+
+    const token = localStorage.getItem('neosuplex_token');
+    const role = localStorage.getItem('neosuplex_role');
+    if (!token || role !== 'cliente') return;
+
+    try {
+        await fetch(`${API_BASE}/auth/perfil`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ nombre, apellido, email, direccion, codigoPostal })
+        });
+    } catch {}
 }
 
 function cerrarSesionUsuario() {
@@ -51,6 +104,8 @@ function cerrarSesionUsuario() {
     localStorage.removeItem('neosuplex_email');
     localStorage.removeItem('neosuplex_nombre');
     localStorage.removeItem('neosuplex_apellido');
+    localStorage.removeItem('neosuplex_direccion');
+    localStorage.removeItem('neosuplex_cp');
     localStorage.removeItem('neosuplex_avatar');
     localStorage.removeItem('esProveedor');
 

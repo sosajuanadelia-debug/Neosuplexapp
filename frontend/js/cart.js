@@ -305,6 +305,10 @@ function irPaso2() {
         return;
     }
 
+    if (typeof guardarDatosEnvioUsuario === 'function') {
+        guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, codigoPostal: cp });
+    }
+
     document.getElementById('paso-1').style.display = 'none';
     document.getElementById('paso-2').style.display = 'block';
     document.getElementById('paso-3').style.display = 'none';
