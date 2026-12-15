@@ -113,6 +113,7 @@ async function cargarProductosDestacados() {
 
 document.addEventListener('DOMContentLoaded', () => {
     actualizarHeaderSesion();
+    autocompletarDatosCheckout();
     actualizarContador();
     mostrarCarrito();
     manejarRetornoMercadoPago();

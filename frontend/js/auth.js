@@ -1,9 +1,13 @@
 // ==========================================
-// SESIÓN EN HEADER Y LOGIN (login.html)
+// SESIÓN EN HEADER, LOGIN Y REGISTRO (Supabase Auth: Email + Google)
 // ==========================================
+let supabaseAuthClient = null;
+
 function actualizarHeaderSesion() {
     const role = localStorage.getItem('neosuplex_role');
     const token = localStorage.getItem('neosuplex_token');
+    const nombre = localStorage.getItem('neosuplex_nombre') || '';
+    const email = localStorage.getItem('neosuplex_email') || '';
     const loginBtns = document.querySelectorAll('a[href="login.html"].btn-blue');
 
     if (token && role === 'proveedor') {
@@ -12,9 +16,10 @@ function actualizarHeaderSesion() {
             btn.innerHTML = '<i class="fas fa-boxes"></i> Panel Proveedor';
         });
     } else if (token && role === 'cliente') {
+        const etiqueta = nombre || email.split('@')[0] || 'Mi Cuenta';
         loginBtns.forEach(btn => {
             btn.href = '#';
-            btn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Cerrar Sesión';
+            btn.innerHTML = `<i class="fas fa-sign-out-alt"></i> ${escapeHtml(etiqueta)} · Salir`;
             btn.onclick = (e) => {
                 e.preventDefault();
                 cerrarSesionUsuario();
@@ -23,57 +28,251 @@ function actualizarHeaderSesion() {
     }
 }
 
+function autocompletarDatosCheckout() {
+    const token = localStorage.getItem('neosuplex_token');
+    if (!token) return;
+
+    const nombreInput = document.getElementById('checkout-nombre');
+    const apellidoInput = document.getElementById('checkout-apellido');
+    const emailInput = document.getElementById('checkout-email');
+
+    const nombre = localStorage.getItem('neosuplex_nombre') || '';
+    const apellido = localStorage.getItem('neosuplex_apellido') || '';
+    const email = localStorage.getItem('neosuplex_email') || '';
+
+    if (nombreInput && !nombreInput.value && nombre) nombreInput.value = nombre;
+    if (apellidoInput && !apellidoInput.value && apellido) apellidoInput.value = apellido;
+    if (emailInput && !emailInput.value && email) emailInput.value = email;
+}
+
 function cerrarSesionUsuario() {
     localStorage.removeItem('neosuplex_token');
     localStorage.removeItem('neosuplex_role');
     localStorage.removeItem('neosuplex_email');
+    localStorage.removeItem('neosuplex_nombre');
+    localStorage.removeItem('neosuplex_apellido');
+    localStorage.removeItem('neosuplex_avatar');
     localStorage.removeItem('esProveedor');
+
+    Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            localStorage.removeItem(k);
+        }
+    });
+
     window.location.href = 'index.html';
 }
 
-function inicializarLoginForm() {
-    const form = document.getElementById('login-form');
-    if (!form) return;
+function mostrarAlertaAuth(mensaje, tipo = 'error') {
+    const box = document.getElementById('auth-alert');
+    if (!box) return;
+    if (!mensaje) {
+        box.style.display = 'none';
+        return;
+    }
+    box.className = `auth-alert ${tipo}`;
+    box.innerText = mensaje;
+    box.style.display = 'block';
+}
 
-    form.addEventListener('submit', async (event) => {
+function cambiarModoAuth(modo) {
+    mostrarAlertaAuth('');
+    const isRegister = modo === 'register';
+    document.getElementById('tab-login')?.classList.toggle('active', !isRegister);
+    document.getElementById('tab-register')?.classList.toggle('active', isRegister);
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const title = document.getElementById('auth-title');
+    if (loginForm) loginForm.style.display = isRegister ? 'none' : 'block';
+    if (registerForm) registerForm.style.display = isRegister ? 'block' : 'none';
+    if (title) title.innerText = isRegister ? 'Crea tu cuenta' : 'Bienvenido a Neosuplex';
+}
+
+async function obtenerSupabaseClient() {
+    if (supabaseAuthClient) return supabaseAuthClient;
+    if (!window.supabase?.createClient) {
+        throw new Error('No se pudo cargar el SDK de Supabase Auth.');
+    }
+    const res = await fetch(`${API_BASE}/auth/config`);
+    const cfg = await res.json();
+    if (!res.ok || !cfg.configured) {
+        throw new Error(cfg.error || 'Falta configurar SUPABASE_PUBLISHABLE_KEY en el servidor.');
+    }
+    supabaseAuthClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey);
+    return supabaseAuthClient;
+}
+
+function guardarSesionCliente(session) {
+    const user = session.user || {};
+    const meta = user.user_metadata || {};
+    const fullName = meta.full_name || meta.name || '';
+    const nombre = meta.nombre || meta.given_name || fullName.split(' ')[0] || '';
+    const apellido = meta.apellido || meta.family_name || fullName.split(' ').slice(1).join(' ') || '';
+
+    localStorage.setItem('neosuplex_token', session.access_token);
+    localStorage.setItem('neosuplex_role', 'cliente');
+    localStorage.setItem('neosuplex_email', user.email || '');
+    localStorage.setItem('neosuplex_nombre', nombre);
+    localStorage.setItem('neosuplex_apellido', apellido);
+    localStorage.setItem('neosuplex_avatar', meta.avatar_url || meta.picture || '');
+    localStorage.removeItem('esProveedor');
+}
+
+function traducirErrorAuth(msg) {
+    const m = String(msg || '').toLowerCase();
+    if (m.includes('invalid login credentials')) return 'Correo electrónico o contraseña incorrectos.';
+    if (m.includes('email not confirmed')) return 'Debes confirmar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.';
+    if (m.includes('user already registered')) return 'Ya existe una cuenta registrada con ese correo. Inicia sesión en la pestaña "Iniciar Sesión".';
+    if (m.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres.';
+    if (m.includes('provider is not enabled')) return 'El inicio de sesión con Google todavía no está activado en Supabase (Authentication → Providers → Google).';
+    return msg || 'Ocurrió un error al autenticar.';
+}
+
+async function continuarConGoogle() {
+    const btn = document.getElementById('btn-google');
+    mostrarAlertaAuth('');
+    if (btn) btn.disabled = true;
+
+    try {
+        const sb = await obtenerSupabaseClient();
+        const redirectTo = `${window.location.origin}/login.html`;
+        const { error } = await sb.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo }
+        });
+        if (error) throw error;
+    } catch (err) {
+        mostrarAlertaAuth(traducirErrorAuth(err.message), 'error');
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function manejarCallbackOAuth() {
+    const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthError = params.get('error_description') || hashParams.get('error_description');
+    if (oauthError) {
+        mostrarAlertaAuth(traducirErrorAuth(oauthError), 'error');
+        return;
+    }
+
+    const vinoDeCallback = params.has('code') || hashParams.has('access_token') || params.get('type') === 'signup';
+    if (!vinoDeCallback) return;
+
+    try {
+        mostrarAlertaAuth('Completando inicio de sesión...', 'success');
+        const sb = await obtenerSupabaseClient();
+        const { data, error } = await sb.auth.getSession();
+        if (error) throw error;
+        if (data?.session) {
+            guardarSesionCliente(data.session);
+            window.location.href = 'index.html';
+        }
+    } catch (err) {
+        mostrarAlertaAuth(traducirErrorAuth(err.message), 'error');
+    }
+}
+
+function inicializarLoginForm() {
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    if (!loginForm && !registerForm) return;
+
+    manejarCallbackOAuth();
+
+    loginForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const email = document.getElementById('email-login').value.trim();
         const password = document.getElementById('pass-login').value;
-        const errorBox = document.getElementById('login-error');
         const btn = document.getElementById('btn-login');
 
-        errorBox.style.display = 'none';
+        mostrarAlertaAuth('');
         btn.disabled = true;
         btn.innerText = 'Verificando...';
 
         try {
-            const res = await fetch(`${API_BASE}/auth/login`, {
+            // 1. Verificar primero si es la cuenta de Proveedor/Admin
+            const adminRes = await fetch(`${API_BASE}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
-            const data = await res.json();
+            const adminData = await adminRes.json();
 
-            if (!res.ok) {
-                throw new Error(data.error || 'No se pudo iniciar sesión.');
-            }
-
-            localStorage.setItem('neosuplex_token', data.token);
-            localStorage.setItem('neosuplex_role', data.role);
-            localStorage.setItem('neosuplex_email', data.email);
-
-            if (data.role === 'proveedor') {
+            if (adminRes.ok && adminData.role === 'proveedor') {
+                localStorage.setItem('neosuplex_token', adminData.token);
+                localStorage.setItem('neosuplex_role', 'proveedor');
+                localStorage.setItem('neosuplex_email', adminData.email);
                 localStorage.setItem('esProveedor', 'true');
                 window.location.href = 'proveedor.html';
-            } else {
-                localStorage.removeItem('esProveedor');
-                window.location.href = 'index.html';
+                return;
             }
+
+            if (!adminData.useSupabaseAuth) {
+                throw new Error(adminData.error || 'Credenciales incorrectas.');
+            }
+
+            // 2. Autenticar cliente real en Supabase Auth
+            const sb = await obtenerSupabaseClient();
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+
+            guardarSesionCliente(data.session);
+            window.location.href = 'index.html';
         } catch (err) {
-            errorBox.innerText = err.message;
-            errorBox.style.display = 'block';
+            mostrarAlertaAuth(traducirErrorAuth(err.message), 'error');
             btn.disabled = false;
             btn.innerText = 'Iniciar Sesión';
+        }
+    });
+
+    registerForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const nombre = document.getElementById('reg-nombre').value.trim();
+        const apellido = document.getElementById('reg-apellido').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-pass').value;
+        const confirmPass = document.getElementById('reg-pass-confirm').value;
+        const btn = document.getElementById('btn-register');
+
+        mostrarAlertaAuth('');
+
+        if (password !== confirmPass) {
+            mostrarAlertaAuth('Las contraseñas no coinciden.', 'error');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = 'Creando cuenta...';
+
+        try {
+            const sb = await obtenerSupabaseClient();
+            const { data, error } = await sb.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: { nombre, apellido },
+                    emailRedirectTo: `${window.location.origin}/login.html`
+                }
+            });
+            if (error) throw error;
+
+            if (data?.session) {
+                guardarSesionCliente(data.session);
+                window.location.href = 'index.html';
+                return;
+            }
+
+            mostrarAlertaAuth(
+                '¡Cuenta creada con éxito! Revisa tu correo electrónico para confirmar tu cuenta y luego inicia sesión.',
+                'success'
+            );
+            registerForm.reset();
+        } catch (err) {
+            mostrarAlertaAuth(traducirErrorAuth(err.message), 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Crear Cuenta';
         }
     });
 }

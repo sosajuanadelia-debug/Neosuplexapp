@@ -32,13 +32,11 @@ export default async function handler(req, res) {
             });
         }
 
-        // Acceso cliente básico (sin privilegios de administración)
-        const token = createSessionToken({ email, role: 'cliente' });
-        return res.status(200).json({
-            ok: true,
-            role: 'cliente',
-            email,
-            token
+        // Los clientes se autentican directamente con Supabase Auth (Email/Contraseña o Google)
+        return res.status(401).json({
+            ok: false,
+            useSupabaseAuth: true,
+            error: 'Credenciales inválidas.'
         });
     } catch (error) {
         return handleError(res, error);

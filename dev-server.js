@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import healthHandler from './api/health.js';
+import authConfigHandler from './api/auth/config.js';
 import loginHandler from './api/auth/login.js';
 import verifyHandler from './api/auth/verify.js';
 import productosIndexHandler from './api/productos/index.js';
@@ -52,6 +53,7 @@ async function routeApi(req, res, pathname, searchParams) {
     req.query = Object.fromEntries(searchParams.entries());
 
     if (pathname === '/api/health') return healthHandler(req, res);
+    if (pathname === '/api/auth/config') return authConfigHandler(req, res);
     if (pathname === '/api/auth/login') return loginHandler(req, res);
     if (pathname === '/api/auth/verify') return verifyHandler(req, res);
     if (pathname === '/api/productos' || pathname === '/api/productos/') {

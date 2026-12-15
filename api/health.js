@@ -21,6 +21,9 @@ export default async function handler(req, res) {
     );
 
     const emailConfigured = isEmailConfigured();
+    const authPublicConfigured = Boolean(
+        (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '').trim()
+    );
 
     try {
         const supabase = getSupabaseClient();
@@ -35,6 +38,7 @@ export default async function handler(req, res) {
                 mercadopago: mpConfigured ? 'configured' : 'not_configured',
                 n8nChat: n8nConfigured ? 'configured' : 'not_configured',
                 email: emailConfigured ? 'configured' : 'not_configured',
+                authPublic: authPublicConfigured ? 'configured' : 'not_configured',
                 message: error.message
             });
         }
@@ -45,6 +49,7 @@ export default async function handler(req, res) {
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
             n8nChat: n8nConfigured ? 'configured' : 'not_configured',
             email: emailConfigured ? 'configured' : 'not_configured',
+            authPublic: authPublicConfigured ? 'configured' : 'not_configured',
             productosCount: count ?? 0,
             timestamp: new Date().toISOString()
         });
@@ -55,6 +60,7 @@ export default async function handler(req, res) {
             mercadopago: mpConfigured ? 'configured' : 'not_configured',
             n8nChat: n8nConfigured ? 'configured' : 'not_configured',
             email: emailConfigured ? 'configured' : 'not_configured',
+            authPublic: authPublicConfigured ? 'configured' : 'not_configured',
             message: err.message
         });
     }
