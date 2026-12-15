@@ -279,6 +279,26 @@ function mostrarErrorCheckout(mensaje) {
     }
 }
 
+function usuarioTieneSesionIniciada() {
+    return Boolean(localStorage.getItem('neosuplex_token'));
+}
+
+function mostrarBannerSesionCheckout() {
+    const banner = document.getElementById('checkout-session-banner');
+    if (!banner) return;
+
+    if (!usuarioTieneSesionIniciada()) {
+        banner.style.display = 'none';
+        return;
+    }
+
+    const nombre = localStorage.getItem('neosuplex_nombre') || '';
+    const email = localStorage.getItem('neosuplex_email') || '';
+    const etiqueta = nombre ? `${nombre} (${email})` : email;
+    banner.innerHTML = `<i class="fas fa-user-check" style="color:var(--color-primary); margin-right:8px;"></i> Sesión iniciada como <strong>${escapeHtml(etiqueta)}</strong> · Sumarás puntos automáticamente y pasaremos directo al pago.`;
+    banner.style.display = 'block';
+}
+
 function irPaso1() {
     mostrarErrorCheckout('');
     document.getElementById('paso-1').style.display = 'block';
@@ -309,10 +329,33 @@ function irPaso2() {
         guardarDatosEnvioUsuario({ nombre, apellido, email, direccion, codigoPostal: cp });
     }
 
+    // Si ya tiene sesión iniciada, seleccionamos Cliente y saltamos directo al Paso 3 (Pago)
+    if (usuarioTieneSesionIniciada()) {
+        const radioCliente = document.querySelector('input[name="rol"][value="cliente"]');
+        if (radioCliente) radioCliente.checked = true;
+        document.getElementById('paso-1').style.display = 'none';
+        document.getElementById('paso-2').style.display = 'none';
+        document.getElementById('paso-3').style.display = 'block';
+        window.scrollTo(0, 0);
+        return;
+    }
+
     document.getElementById('paso-1').style.display = 'none';
     document.getElementById('paso-2').style.display = 'block';
     document.getElementById('paso-3').style.display = 'none';
     window.scrollTo(0, 0);
+}
+
+function volverDesdePaso3() {
+    if (usuarioTieneSesionIniciada()) {
+        irPaso1();
+    } else {
+        mostrarErrorCheckout('');
+        document.getElementById('paso-1').style.display = 'none';
+        document.getElementById('paso-2').style.display = 'block';
+        document.getElementById('paso-3').style.display = 'none';
+        window.scrollTo(0, 0);
+    }
 }
 
 function irPaso3() {

@@ -114,6 +114,7 @@ async function cargarProductosDestacados() {
 document.addEventListener('DOMContentLoaded', () => {
     actualizarHeaderSesion();
     autocompletarDatosCheckout();
+    if (typeof mostrarBannerSesionCheckout === 'function') mostrarBannerSesionCheckout();
     actualizarContador();
     mostrarCarrito();
     manejarRetornoMercadoPago();
