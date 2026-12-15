@@ -94,9 +94,26 @@
             </div>
 
             <div id="paso-3" class="checkout-step" style="display: none;">
-                <h2>3. Pago con Mercado Pago</h2>
+                <h2>3. Método de Pago</h2>
                 <div class="checkout-form text-center">
-                    <div class="mp-box">
+
+                    <div class="payment-method-selector">
+                        <label class="payment-method-card active" id="card-metodo-mp" onclick="seleccionarMetodoPago('mercadopago')">
+                            <input type="radio" name="metodo-pago" value="mercadopago" checked>
+                            <i class="fas fa-handshake method-icon-mp"></i>
+                            <h4>Mercado Pago</h4>
+                            <p>Cuenta de prueba / Pesos ARS</p>
+                        </label>
+                        <label class="payment-method-card" id="card-metodo-cripto" onclick="seleccionarMetodoPago('cripto')">
+                            <input type="radio" name="metodo-pago" value="cripto">
+                            <i class="fab fa-bitcoin method-icon-crypto"></i>
+                            <h4>Criptomonedas</h4>
+                            <p>USDT · Bitcoin · Ethereum</p>
+                        </label>
+                    </div>
+
+                    <!-- PANEL MERCADO PAGO -->
+                    <div id="panel-mercadopago" class="mp-box">
                         <div class="mp-badge">
                             <i class="fas fa-handshake"></i> Mercado Pago · Cuenta de Prueba
                         </div>
@@ -115,6 +132,60 @@
                             <a id="mp-link-anchor" href="#" target="_blank" rel="noopener noreferrer" class="btn-mp btn-full">
                                 <i class="fas fa-external-link-alt"></i> Abrir Link de Pago en Mercado Pago
                             </a>
+                        </div>
+                    </div>
+
+                    <!-- PANEL CRIPTOMONEDAS -->
+                    <div id="panel-cripto" class="crypto-box" style="display: none;">
+                        <div class="crypto-badge">
+                            <i class="fab fa-bitcoin"></i> Pago con Criptomonedas
+                        </div>
+                        <h3>Selecciona tu criptomoneda</h3>
+
+                        <div class="crypto-coins">
+                            <button type="button" class="crypto-coin-btn active" data-coin="USDT" onclick="seleccionarMonedaCripto('USDT')">
+                                USDT <span>TRC-20</span>
+                            </button>
+                            <button type="button" class="crypto-coin-btn" data-coin="BTC" onclick="seleccionarMonedaCripto('BTC')">
+                                BTC <span>Bitcoin</span>
+                            </button>
+                            <button type="button" class="crypto-coin-btn" data-coin="ETH" onclick="seleccionarMonedaCripto('ETH')">
+                                ETH <span>ERC-20</span>
+                            </button>
+                        </div>
+
+                        <div class="crypto-summary-grid">
+                            <div class="crypto-amount-box">
+                                <span>Total en Pesos (ARS)</span>
+                                <strong id="crypto-total-ars">$0,00</strong>
+                            </div>
+                            <div class="crypto-amount-box highlight">
+                                <span id="crypto-coin-label">Monto exacto en USDT</span>
+                                <strong id="crypto-total-coin">Calculando...</strong>
+                            </div>
+                        </div>
+
+                        <div class="crypto-wallet-panel">
+                            <img id="crypto-qr" class="crypto-qr" src="" alt="QR de pago cripto">
+                            <div class="crypto-wallet-info">
+                                <p class="crypto-network">Red: <strong id="crypto-network-name">TRC-20 (Tron)</strong></p>
+                                <div class="crypto-address-row">
+                                    <code id="crypto-wallet-address">Cargando dirección...</code>
+                                    <button type="button" class="btn-copy-wallet" onclick="copiarWalletCripto()">
+                                        <i class="fas fa-copy"></i> Copiar
+                                    </button>
+                                </div>
+                                <small id="crypto-demo-note" class="crypto-demo-note" style="display:none;">
+                                    Modo prueba: configura CRYPTO_WALLET_USDT / BTC / ETH en Vercel para usar tus billeteras reales.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="text-align:left; margin-top: 16px; margin-bottom: 0;">
+                            <label for="crypto-tx-hash" style="font-size:13px; color:var(--color-text-dull); display:block; margin-bottom:6px;">
+                                Hash / ID de transacción (TxID) <span style="opacity:0.7;">(opcional)</span>
+                            </label>
+                            <input type="text" id="crypto-tx-hash" placeholder="Pega el comprobante o TxID si ya realizaste la transferencia">
                         </div>
                     </div>
 

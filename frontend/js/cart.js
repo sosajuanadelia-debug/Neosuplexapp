@@ -1,7 +1,14 @@
 // ==========================================
-// CARRITO Y CHECKOUT CON MERCADO PAGO
+// CARRITO Y CHECKOUT (MERCADO PAGO + CRIPTOMONEDAS)
 // ==========================================
 let carrito = cargarCarritoNormalizado();
+let metodoPagoActivo = 'mercadopago';
+let monedaCriptoActiva = 'USDT';
+let datosCotizacionCripto = null;
+
+function calcularTotalCarrito() {
+    return carrito.reduce((acc, item) => acc + Number(item.precio || 0) * (item.cantidad || 1), 0);
+}
 
 function cargarCarritoNormalizado() {
     try {
@@ -159,7 +166,107 @@ function mostrarCarrito() {
 
     if (contenedorTotal) contenedorTotal.innerText = '$' + formatearPrecio(total);
     if (contenedorMpTotal) contenedorMpTotal.innerText = '$' + formatearPrecio(total);
-    if (btnFinalizar) btnFinalizar.innerHTML = `<i class="fas fa-wallet"></i> Pagar con Mercado Pago ($${formatearPrecio(total)})`;
+    const cryptoTotalArs = document.getElementById('crypto-total-ars');
+    if (cryptoTotalArs) cryptoTotalArs.innerText = '$' + formatearPrecio(total);
+    actualizarBotonFinalizar();
+    actualizarVistaCripto();
+}
+
+function actualizarBotonFinalizar() {
+    const btnFinalizar = document.getElementById('btn-finalizar');
+    if (!btnFinalizar) return;
+    const total = calcularTotalCarrito();
+
+    if (metodoPagoActivo === 'cripto') {
+        btnFinalizar.className = 'btn-crypto';
+        btnFinalizar.innerHTML = `<i class="fab fa-bitcoin"></i> Confirmar Pedido con ${monedaCriptoActiva}`;
+    } else {
+        btnFinalizar.className = 'btn-mp';
+        btnFinalizar.innerHTML = `<i class="fas fa-wallet"></i> Pagar con Mercado Pago ($${formatearPrecio(total)})`;
+    }
+}
+
+function seleccionarMetodoPago(metodo) {
+    metodoPagoActivo = metodo === 'cripto' ? 'cripto' : 'mercadopago';
+    mostrarErrorCheckout('');
+
+    document.getElementById('card-metodo-mp')?.classList.toggle('active', metodoPagoActivo === 'mercadopago');
+    document.getElementById('card-metodo-cripto')?.classList.toggle('active', metodoPagoActivo === 'cripto');
+
+    const panelMp = document.getElementById('panel-mercadopago');
+    const panelCripto = document.getElementById('panel-cripto');
+    if (panelMp) panelMp.style.display = metodoPagoActivo === 'mercadopago' ? 'block' : 'none';
+    if (panelCripto) panelCripto.style.display = metodoPagoActivo === 'cripto' ? 'block' : 'none';
+
+    actualizarBotonFinalizar();
+
+    if (metodoPagoActivo === 'cripto') {
+        cargarCotizacionCripto();
+    }
+}
+
+async function cargarCotizacionCripto() {
+    if (!datosCotizacionCripto) {
+        try {
+            const res = await fetch(`${API_BASE}/cripto/cotizacion`);
+            const data = await res.json();
+            if (res.ok && data.ok) {
+                datosCotizacionCripto = data;
+            }
+        } catch (err) {
+            console.error('Error al cargar cotización cripto:', err);
+        }
+    }
+    actualizarVistaCripto();
+}
+
+function seleccionarMonedaCripto(moneda) {
+    monedaCriptoActiva = moneda;
+    document.querySelectorAll('.crypto-coin-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.coin === moneda);
+    });
+    actualizarVistaCripto();
+    actualizarBotonFinalizar();
+}
+
+function actualizarVistaCripto() {
+    if (!datosCotizacionCripto) return;
+    const totalArs = calcularTotalCarrito();
+    const rate = Number(datosCotizacionCripto.rates?.[monedaCriptoActiva] || 1);
+    const wallet = datosCotizacionCripto.wallets?.[monedaCriptoActiva];
+    if (!wallet) return;
+
+    const decimales = monedaCriptoActiva === 'USDT' ? 2 : 6;
+    const montoCripto = (totalArs / rate).toFixed(decimales);
+
+    const arsEl = document.getElementById('crypto-total-ars');
+    const labelEl = document.getElementById('crypto-coin-label');
+    const coinEl = document.getElementById('crypto-total-coin');
+    const netEl = document.getElementById('crypto-network-name');
+    const addrEl = document.getElementById('crypto-wallet-address');
+    const qrEl = document.getElementById('crypto-qr');
+    const demoEl = document.getElementById('crypto-demo-note');
+
+    if (arsEl) arsEl.innerText = '$' + formatearPrecio(totalArs);
+    if (labelEl) labelEl.innerText = `Monto estimado en ${monedaCriptoActiva}`;
+    if (coinEl) coinEl.innerText = `${montoCripto} ${monedaCriptoActiva}`;
+    if (netEl) netEl.innerText = wallet.red;
+    if (addrEl) addrEl.innerText = wallet.address;
+    if (demoEl) demoEl.style.display = wallet.demo ? 'block' : 'none';
+    if (qrEl) {
+        qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(wallet.address)}`;
+    }
+}
+
+async function copiarWalletCripto() {
+    const addr = document.getElementById('crypto-wallet-address')?.innerText?.trim();
+    if (!addr) return;
+    try {
+        await navigator.clipboard.writeText(addr);
+        alert('¡Dirección de billetera copiada al portapapeles!');
+    } catch {
+        alert(`Copia esta dirección: ${addr}`);
+    }
 }
 
 function mostrarErrorCheckout(mensaje) {
@@ -228,6 +335,63 @@ async function finalizarCompra() {
             cantidad: item.cantidad || 1
         }))
     };
+
+    if (metodoPagoActivo === 'cripto') {
+        btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Registrando pedido en ${monedaCriptoActiva}...`;
+        btn.disabled = true;
+
+        try {
+            const txHash = document.getElementById('crypto-tx-hash')?.value.trim() || '';
+            const res = await fetch(`${API_BASE}/cripto/crear-pedido`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ...payload,
+                    moneda: monedaCriptoActiva,
+                    txHash
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || 'No se pudo registrar el pedido con criptomonedas.');
+            }
+
+            carrito = [];
+            localStorage.removeItem('miCarrito');
+            actualizarContador();
+
+            ['paso-1', 'paso-2', 'paso-3'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+
+            const contenedorResultado = document.getElementById('resultado-pago');
+            if (contenedorResultado) {
+                contenedorResultado.innerHTML = `
+                    <div class="checkout-form text-center mp-result-success">
+                        <i class="fab fa-bitcoin mp-result-icon" style="color:#f59e0b;"></i>
+                        <h2>¡Pedido #${escapeHtml(data.pedidoId)} registrado con ${escapeHtml(data.moneda)}!</h2>
+                        <p class="mp-result-detail">
+                            Envía <strong>${escapeHtml(data.montoCripto)} ${escapeHtml(data.moneda)}</strong> por red <strong>${escapeHtml(data.red)}</strong> a la billetera:<br>
+                            <code style="display:inline-block;margin-top:8px;padding:6px 10px;background:#111;border:1px solid #333;border-radius:6px;color:#34d399;word-break:break-all;">${escapeHtml(data.wallet)}</code>
+                        </p>
+                        ${data.txHash ? `<p style="font-size:13px;color:var(--color-text-dull);margin-bottom:16px;">TxID informado: <code>${escapeHtml(data.txHash)}</code></p>` : ''}
+                        <div class="checkout-actions">
+                            <a href="productos.html" class="btn-blue">Seguir comprando</a>
+                            <a href="index.html" class="btn-white-outline">Ir al Inicio</a>
+                        </div>
+                    </div>
+                `;
+                contenedorResultado.style.display = 'block';
+                window.scrollTo(0, 0);
+            }
+        } catch (err) {
+            mostrarErrorCheckout(err.message);
+            btn.innerHTML = textoOriginal;
+            btn.disabled = false;
+        }
+        return;
+    }
 
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando link de Mercado Pago...';
     btn.disabled = true;

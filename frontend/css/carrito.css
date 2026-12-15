@@ -71,7 +71,107 @@
 
 .checkout-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .checkout-actions-pay { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
-.checkout-actions-pay .btn-mp { flex: 1; }
+.checkout-actions-pay .btn-mp,
+.checkout-actions-pay .btn-crypto { flex: 1; }
+
+.payment-method-selector {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;
+}
+.payment-method-card {
+    background-color: var(--color-bg-input); border: 2px solid var(--color-border);
+    border-radius: 10px; padding: 18px 14px; text-align: center; cursor: pointer;
+    transition: var(--transition); position: relative;
+}
+.payment-method-card input[type="radio"] {
+    position: absolute; opacity: 0; pointer-events: none;
+}
+.payment-method-card i { font-size: 28px; margin-bottom: 8px; display: block; }
+.payment-method-card h4 { font-size: 16px; color: var(--color-text-light); margin-bottom: 4px; }
+.payment-method-card p { font-size: 12px; color: var(--color-text-dull); margin: 0; }
+.method-icon-mp { color: #38bdf8; }
+.method-icon-crypto { color: #f59e0b; }
+.payment-method-card.active {
+    border-color: var(--color-primary);
+    background-color: rgba(16, 185, 129, 0.09);
+}
+#card-metodo-mp.active {
+    border-color: #009ee3;
+    background-color: rgba(0, 158, 227, 0.1);
+}
+#card-metodo-cripto.active {
+    border-color: #f59e0b;
+    background-color: rgba(245, 158, 11, 0.1);
+}
+
+.btn-crypto {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background-color: #f59e0b; color: #000000; padding: 14px 24px; border-radius: 8px;
+    font-weight: 700; font-size: 15px; border: none; cursor: pointer; transition: var(--transition);
+}
+.btn-crypto:hover:not(:disabled) {
+    background-color: #d97706; color: #fff; transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+}
+.btn-crypto:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.crypto-box {
+    background: var(--color-bg-input); border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 10px; padding: 24px;
+}
+.crypto-box h3 { margin: 14px 0 14px; }
+.crypto-badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px;
+    background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);
+    font-size: 13px; font-weight: 600;
+}
+.crypto-coins {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px;
+}
+.crypto-coin-btn {
+    background: #000; color: var(--color-text-light); border: 1px solid var(--color-border);
+    border-radius: 8px; padding: 10px 8px; cursor: pointer; font-weight: 700; font-size: 14px;
+    transition: var(--transition); display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.crypto-coin-btn span { font-size: 11px; font-weight: 400; color: var(--color-text-dull); }
+.crypto-coin-btn.active {
+    border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); color: #fbbf24;
+}
+.crypto-summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;
+}
+.crypto-amount-box {
+    background: #000; border: 1px solid var(--color-border); border-radius: 8px; padding: 12px;
+    display: flex; flex-direction: column; gap: 4px;
+}
+.crypto-amount-box span { font-size: 12px; color: var(--color-text-dull); }
+.crypto-amount-box strong { font-size: 18px; color: var(--color-text-light); }
+.crypto-amount-box.highlight { border-color: rgba(245, 158, 11, 0.45); }
+.crypto-amount-box.highlight strong { color: #fbbf24; }
+.crypto-wallet-panel {
+    display: flex; align-items: center; gap: 18px; background: #000;
+    border: 1px solid var(--color-border); border-radius: 8px; padding: 16px; text-align: left;
+}
+.crypto-qr {
+    width: 116px; height: 116px; border-radius: 8px; background: #fff; padding: 6px; flex-shrink: 0;
+}
+.crypto-wallet-info { flex: 1; min-width: 0; }
+.crypto-network { font-size: 13px; color: var(--color-text-dull); margin-bottom: 8px; }
+.crypto-network strong { color: var(--color-text-light); }
+.crypto-address-row {
+    display: flex; align-items: center; gap: 8px; background: var(--color-bg-input);
+    border: 1px solid var(--color-border); border-radius: 6px; padding: 8px 10px;
+}
+.crypto-address-row code {
+    flex: 1; font-size: 12px; color: #34d399; word-break: break-all; font-family: monospace;
+}
+.btn-copy-wallet {
+    background: #1f2937; color: #fff; border: 1px solid #374151; border-radius: 5px;
+    padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.btn-copy-wallet:hover { border-color: #f59e0b; color: #fbbf24; }
+.crypto-demo-note {
+    display: block; margin-top: 8px; font-size: 11px; color: #fbbf24; opacity: 0.85;
+}
 
 .btn-mp {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -115,4 +215,7 @@
 @media (max-width: 768px) {
     .form-row { flex-direction: column; gap: 0; }
     .role-selector { flex-direction: column; }
+    .payment-method-selector,
+    .crypto-summary-grid { grid-template-columns: 1fr; }
+    .crypto-wallet-panel { flex-direction: column; text-align: center; }
 }

@@ -15,6 +15,8 @@ import pedidosIdHandler from './api/pedidos/[id].js';
 import mpPreferenciaHandler from './api/mercadopago/preferencia.js';
 import mpWebhookHandler from './api/mercadopago/webhook.js';
 import mpVerificarHandler from './api/mercadopago/verificar.js';
+import criptoCotizacionHandler from './api/cripto/cotizacion.js';
+import criptoCrearPedidoHandler from './api/cripto/crear-pedido.js';
 import chatHandler from './api/chat.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +86,12 @@ async function routeApi(req, res, pathname, searchParams) {
     }
     if (pathname === '/api/mercadopago/verificar') {
         return mpVerificarHandler(req, res);
+    }
+    if (pathname === '/api/cripto/cotizacion') {
+        return criptoCotizacionHandler(req, res);
+    }
+    if (pathname === '/api/cripto/crear-pedido') {
+        return criptoCrearPedidoHandler(req, res);
     }
     if (pathname === '/api/chat') {
         return chatHandler(req, res);
